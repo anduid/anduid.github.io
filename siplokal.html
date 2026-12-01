@@ -142,6 +142,20 @@
       #printReport .lampiran .lh { font-size: 10pt; margin-bottom: 4pt; }
     }
   </style>
+<style id="sip-admin-sidebar">
+/* Desktop (lg+): Mode Petugas jadi sidebar kiri; mobile tidak berubah */
+@media (min-width:1024px){
+  #adminSubNav{position:absolute;left:0;top:100%;width:14rem;height:calc(100vh - 4rem);overflow-y:auto;border-top:0;border-right:1px solid #e2e8f0;padding:1rem .75rem;z-index:30}
+  #adminSubNav>div{max-width:none;margin:0;height:100%;flex-direction:column;align-items:stretch;justify-content:flex-start}
+  #adminTabGroup{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:.25rem}
+  #adminTabGroup>span{margin:0 0 .5rem .25rem}
+  #adminTabGroup .admin-tab-btn{justify-content:flex-start;width:100%;font-size:.8125rem;padding:.6rem .75rem}
+  #adminIdentity{margin-top:auto;flex-direction:column;align-items:stretch;justify-content:flex-start;border-left:0;border-top:1px solid #e2e8f0;padding:.75rem 0 0;gap:.5rem}
+  #adminIdentity #adminWho{white-space:normal;overflow:visible}
+  #adminIdentity button{justify-content:center}
+  body:has(#adminSubNav:not(.hidden)) main{margin-left:14rem;margin-right:0;max-width:none;width:auto;padding-right:2rem}
+}
+</style>
 </head>
 <body class="bg-[#f8fafc] text-on-surface font-sans antialiased min-h-screen flex flex-col pb-20 md:pb-0 selection:bg-primary/20 selection:text-primary">
 <!-- andu:topbar:mulai -->
@@ -198,16 +212,16 @@
 <!-- SUB-NAVBAR PETUGAS: baris identitas+Keluar selalu terlihat; tab membungkus ke baris berikutnya (tidak terpotong) -->
 <div class="hidden bg-slate-50 border-t border-slate-200 px-3 sm:px-6 py-2" id="adminSubNav">
 <div class="max-w-7xl mx-auto flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
-<div class="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:items-center min-w-0">
+<div id="adminTabGroup" class="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:items-center min-w-0">
 <span class="hidden lg:flex text-[11px] uppercase tracking-wider font-bold text-slate-400 mr-1 items-center gap-1"><span class="material-symbols-outlined text-[14px]">admin_panel_settings</span> Mode Petugas:</span>
-<button class="admin-tab-btn px-2.5 sm:px-3 py-2 sm:py-1.5 text-xs font-medium rounded-lg bg-teal-600 text-white shadow-sm flex items-center justify-center sm:justify-start gap-1.5 whitespace-nowrap" id="adminTab-dashboard" onclick="switchAdminTab('dashboard')"><span class="material-symbols-outlined text-[16px]">grid_view</span> Ringkasan</button>
+<button class="admin-tab-btn px-2.5 sm:px-3 py-2 sm:py-1.5 text-xs font-medium rounded-lg bg-teal-600 text-white shadow-sm flex items-center justify-center sm:justify-start gap-1.5 whitespace-nowrap" id="adminTab-dashboard" onclick="switchAdminTab('dashboard')"><span class="material-symbols-outlined text-[16px]">grid_view</span> Dashboard</button>
 <button class="admin-tab-btn px-2.5 sm:px-3 py-2 sm:py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:bg-slate-200/70 flex items-center justify-center sm:justify-start gap-1.5 whitespace-nowrap" id="adminTab-peta" onclick="switchAdminTab('peta')"><span class="material-symbols-outlined text-[16px]">map</span> Peta 17 RW</button>
 <button class="admin-tab-btn px-2.5 sm:px-3 py-2 sm:py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:bg-slate-200/70 flex items-center justify-center sm:justify-start gap-1.5 whitespace-nowrap" id="adminTab-analisis" onclick="switchAdminTab('analisis')"><span class="material-symbols-outlined text-[16px]">insights</span> Ekspor &amp; Analisis</button>
 <button class="admin-tab-btn px-2.5 sm:px-3 py-2 sm:py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:bg-slate-200/70 flex items-center justify-center sm:justify-start gap-1.5 whitespace-nowrap" id="adminTab-fasilitasi" onclick="switchAdminTab('fasilitasi')"><span class="material-symbols-outlined text-[16px]">assignment_turned_in</span> Tindak Lanjut</button>
 <button class="admin-tab-btn px-2.5 sm:px-3 py-2 sm:py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:bg-slate-200/70 flex items-center justify-center sm:justify-start gap-1.5 whitespace-nowrap" id="adminTab-riwayat" onclick="switchAdminTab('riwayat')"><span class="material-symbols-outlined text-[16px]">history</span> Riwayat</button>
 <button class="admin-tab-btn hidden px-2.5 sm:px-3 py-2 sm:py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:bg-slate-200/70 flex items-center justify-center sm:justify-start gap-1.5 whitespace-nowrap" id="adminTab-petugas" onclick="switchAdminTab('petugas')"><span class="material-symbols-outlined text-[16px]">manage_accounts</span> Kelola Petugas</button>
 </div>
-<div class="flex items-center justify-between sm:justify-end gap-2 min-w-0 sm:pl-3 sm:border-l sm:border-slate-200">
+<div id="adminIdentity" class="flex items-center justify-between sm:justify-end gap-2 min-w-0 sm:pl-3 sm:border-l sm:border-slate-200">
 <span class="text-xs text-slate-600 font-medium flex items-center gap-1.5 min-w-0"><span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span><span id="adminWho" class="truncate"></span></span>
 <button class="shrink-0 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 text-xs font-bold flex items-center gap-1" onclick="logoutAdmin()"><span class="material-symbols-outlined text-[16px]">logout</span>Keluar</button>
 </div>
@@ -928,7 +942,7 @@ Terdaftar Mandiri
 <!-- VIEW 4: ADMIN DASHBOARD (PETUGAS KELURAHAN & PETA POTENSI 17 RW) -->
 <!-- ============================================================ -->
 <section class="page-view hidden space-y-6" id="view-admin">
-<!-- SUB-TAB 1: RINGKASAN DASHBOARD -->
+<!-- SUB-TAB 1: DASHBOARD -->
 <div class="space-y-5" id="adminPanel-dashboard">
 <!-- Welcome Banner Petugas -->
 <div class="bg-gradient-to-r from-slate-900 to-teal-900 rounded-2xl p-4 sm:p-6 text-white flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 shadow-md">
@@ -970,6 +984,12 @@ Terdaftar Mandiri
 <span class="font-display text-2xl font-bold text-indigo-600" id="adminKpiKur">0</span>
 <span class="text-[10px] text-indigo-600/80 block mt-0.5">Prioritas KUR</span>
 </div>
+</div>
+<!-- GRAFIK DASHBOARD -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="adminChartsDonut"></div>
+<div class="grid grid-cols-1 lg:grid-cols-5 gap-3">
+<div class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm p-4"><h3 class="font-display font-bold text-sm text-slate-900">Sebaran UMKM per RW</h3><p class="text-[11px] text-slate-500 mb-3">Terverifikasi vs menunggu survei</p><div id="adminChartRw" class="space-y-1.5"></div></div>
+<div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-5"><div><h3 class="font-display font-bold text-sm text-slate-900">Kepemilikan Legalitas</h3><p class="text-[11px] text-slate-500 mb-3">% UMKM yang sudah punya dokumen</p><div id="adminChartLegal" class="space-y-3"></div></div><div><h3 class="font-display font-bold text-sm text-slate-900">Kebutuhan Pendampingan</h3><p class="text-[11px] text-slate-500 mb-3">% UMKM yang membutuhkan</p><div id="adminChartNeeds" class="space-y-3"></div></div></div>
 </div>
 <!-- REKAP PER RW (data yang sama dengan Statistik & Klaster di Beranda) -->
 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -2851,6 +2871,31 @@ function renderRekapRw() {
     '<td class="px-3 py-2 text-slate-600">' + (s.count ? komEsc(s.area) : '–') + '</td><td class="px-3 py-2 font-mono">' + (s.count ? fmtJuta(s.omzet) : '–') + '</td>' +
     '<td class="px-3 py-2">' + (s.fu ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[10px]">' + s.fu + ' UMKM</span>' : '<span class="text-slate-400">–</span>') + '</td></tr>').join('');
 }
+function sipDonut(title, segs, centerLabel) {
+  const tot = segs.reduce((a, x) => a + x.v, 0), R = 42, C = 2 * Math.PI * R; let off = 0;
+  const arcs = tot ? segs.filter(x => x.v > 0).map(x => { const len = x.v / tot * C, a = '<circle cx="60" cy="60" r="' + R + '" fill="none" stroke="' + x.c + '" stroke-width="16" stroke-dasharray="' + len + ' ' + (C - len) + '" stroke-dashoffset="' + (-off) + '" transform="rotate(-90 60 60)"/>'; off += len; return a; }).join('') : '';
+  const legend = segs.map(x => '<div class="flex items-center justify-between gap-2 text-[11px]"><span class="flex items-center gap-1.5 min-w-0"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' + x.c + '"></span><span class="truncate text-slate-600">' + x.l + '</span></span><span class="font-bold text-slate-900 shrink-0">' + x.v + ' <span class="text-slate-400 font-medium">(' + (tot ? Math.round(x.v / tot * 100) : 0) + '%)</span></span></div>').join('');
+  return '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4"><h3 class="font-display font-bold text-sm text-slate-900 mb-2">' + title + '</h3><div class="flex items-center gap-4"><svg viewBox="0 0 120 120" class="w-28 h-28 shrink-0"><circle cx="60" cy="60" r="' + R + '" fill="none" stroke="#e2e8f0" stroke-width="16"/>' + arcs + '<text x="60" y="58" text-anchor="middle" font-size="20" font-weight="800" fill="#0f172a">' + centerLabel.main + '</text><text x="60" y="73" text-anchor="middle" font-size="8" fill="#64748b">' + centerLabel.sub + '</text></svg><div class="flex-1 space-y-1.5 min-w-0">' + legend + '</div></div></div>';
+}
+function sipBar(label, pct, n, color) {
+  return '<div><div class="flex justify-between text-[11px] mb-1"><span class="font-medium text-slate-700">' + label + '</span><span class="font-bold text-slate-900">' + pct + '% <span class="text-slate-400 font-medium">(' + n + ')</span></span></div><div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full" style="width:' + pct + '%;background:' + color + '"></div></div></div>';
+}
+function renderAdminCharts() {
+  const box = sipEl('adminChartsDonut'); if (!box) return;
+  const l = sipScopedList(), t = l.length, pc = n => t ? Math.round(n / t * 100) : 0;
+  const v = l.filter(u => u.status === 'Terverifikasi').length;
+  const man = l.filter(u => u.source !== 'petugas').length;
+  box.innerHTML =
+    sipDonut('Status Verifikasi', [{ l: 'Terverifikasi', v: v, c: '#10b981' }, { l: 'Menunggu survei', v: t - v, c: '#f59e0b' }], { main: pc(v) + '%', sub: 'terverifikasi' }) +
+    sipDonut('Klaster Sektor', Object.keys(KLASTER).map(k => ({ l: k, v: l.filter(u => klasterOf(u.category) === k).length, c: KLASTER[k].hex })), { main: String(t), sub: 'total UMKM' }) +
+    sipDonut('Sumber Pendaftaran', [{ l: 'Mandiri', v: man, c: '#f59e0b' }, { l: 'Pendampingan', v: t - man, c: '#6366f1' }], { main: pc(t - man) + '%', sub: 'pendampingan' });
+  const st = rwStats(l).filter(s => !sipScope() || sipScope().includes(s.rw)), mx = Math.max(1, ...st.map(s => s.count));
+  sipEl('adminChartRw').innerHTML = st.map(s => '<div class="flex items-center gap-2 text-[11px]"><span class="w-12 font-bold text-slate-700 shrink-0">' + s.rw + '</span><div class="flex-1 h-4 rounded bg-slate-100 overflow-hidden flex"><div style="width:' + (s.verified / mx * 100) + '%;background:#10b981"></div><div style="width:' + (s.pending / mx * 100) + '%;background:#f59e0b"></div></div><span class="w-8 text-right font-semibold text-slate-900 shrink-0">' + s.count + '</span></div>').join('') +
+    '<div class="flex gap-3 pt-2 text-[10px] text-slate-500"><span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:#10b981"></span>Terverifikasi</span><span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:#f59e0b"></span>Menunggu</span></div>';
+  const has = k => l.filter(u => String(u[k] || '').trim()).length;
+  sipEl('adminChartLegal').innerHTML = [['NIB', 'nib', '#0d9488'], ['Halal', 'halal', '#10b981'], ['BPOM', 'bpom', '#6366f1']].map(x => { const n = has(x[1]); return sipBar(x[0], pc(n), n, x[2]); }).join('');
+  sipEl('adminChartNeeds').innerHTML = Object.keys(NEEDS).map(k => { const n = l.filter(u => (u.needs || []).includes(k)).length; return sipBar(NEEDS[k].short, pc(n), n, '#e11d48'); }).join('');
+}
 function renderAnalisisKlaster() {
   const box = sipEl('analisisKlaster'); if (!box) return;
   const l = sipScopedList(), total = l.length || 1;
@@ -3513,7 +3558,7 @@ function sipRenderAll() {
   renderHeroStats();
   if (typeof komUser !== 'undefined' && komUser) sipRenderKomRole();
   sipApplyNav();
-  if (sipAdmin) { renderAdminKpis(); renderRekapRw(); renderAnalisisKlaster(); syncDirFilters(); renderAdminDirectory(); renderFasilitasi(); if (sipIsSuper()) renderStaffPanel(); }
+  if (sipAdmin) { renderAdminKpis(); renderAdminCharts(); renderRekapRw(); renderAnalisisKlaster(); syncDirFilters(); renderAdminDirectory(); renderFasilitasi(); if (sipIsSuper()) renderStaffPanel(); }
   else { const t = sipEl('adminTableBody'); if (t) t.innerHTML = ''; const m = sipEl('mobileDirectoryList'); if (m) m.innerHTML = ''; }
   renderEtalase();
   if (typeof renderGeospasialMarkers === 'function') { try { renderGeospasialMarkers(); } catch (e) {} }
