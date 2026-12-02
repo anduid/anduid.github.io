@@ -8,9 +8,57 @@
 </script>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" name="viewport"/>
-<title>Pesaner</title>
+<title>Pesaner — Ruang Sosial, Chat Lucu, Jurnal & Dompet Pintar 3D</title>
+<meta name="description" content="Pesaner adalah aplikasi web sosial & produktivitas all-in-one bergaya 3D cute yang playful: chat instan dengan stiker, jurnal suara & PDF, pencatat keuangan pintar, serta avatar monster 3D interaktif."/>
+<meta name="keywords" content="Pesaner, aplikasi chat lucu, jurnal harian suara, pencatat keuangan pribadi, avatar monster 3D, sosial media ramah pemula, andu.my.id"/>
+<meta name="author" content="El-Salam Technology, Inc. — andu.my.id"/>
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1"/>
+<link rel="canonical" href="https://pesaner.andu.my.id/"/>
+<link rel="alternate" hreflang="id" href="https://pesaner.andu.my.id/"/>
+<link rel="alternate" hreflang="x-default" href="https://pesaner.andu.my.id/"/>
+
+<!-- Open Graph / Social Media Preview -->
+<meta property="og:site_name" content="Pesaner by andu.my.id"/>
+<meta property="og:type" content="website"/>
+<meta property="og:locale" content="id_ID"/>
+<meta property="og:url" content="https://pesaner.andu.my.id/"/>
+<meta property="og:title" content="Pesaner — Chat Lucu, Jurnal Suara & Dompet Pintar 3D"/>
+<meta property="og:description" content="Ngobrol seru pakai stiker, rekam jurnal harian jadi PDF, kelola keuangan, dan rawat avatar monster 3D-mu dalam satu aplikasi ringan & ramah pemula."/>
+<meta property="og:image" content="https://pesaner.andu.my.id/pesaner-icons/og-banner.png"/>
+<meta property="og:image:alt" content="Tampilan aplikasi Pesaner 3D Cute Beauty Youthful"/>
+
+<!-- Twitter / X Card -->
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Pesaner — Chat Lucu, Jurnal Suara & Dompet Pintar 3D"/>
+<meta name="twitter:description" content="Satu aplikasi ceria untuk chat instan, jurnal mood suara, dompet pintar, dan koleksi monster 3D."/>
+<meta name="twitter:image" content="https://pesaner.andu.my.id/pesaner-icons/og-banner.png"/>
+
+<!-- JSON-LD Structured Data untuk Google Rich Results -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Pesaner",
+  "alternateName": "Pesaner 3D Social & Productivity Hub",
+  "url": "https://pesaner.andu.my.id/",
+  "applicationCategory": "SocialNetworkingApplication",
+  "operatingSystem": "Web, Android, iOS (PWA)",
+  "inLanguage": ["id", "en"],
+  "description": "Platform sosial dan produktivitas all-in-one dengan chat stiker, berbagi lokasi, jurnal dikte suara ke PDF, pelacak keuangan ceria, dan kustomisasi avatar monster 3D.",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "IDR"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "El-Salam Technology, Inc.",
+    "url": "https://andu.my.id/"
+  }
+}
+</script>
 <link rel="manifest" href="/pesaner.webmanifest"/>
-<meta name="theme-color" content="#1546BE"/>
+<meta name="theme-color" content="#FF6CAB"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-title" content="Pesaner"/>
@@ -24,6 +72,28 @@
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet"/>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<!-- Leaflet (peta untuk Bagikan Lokasi di chat) -->
+<link crossorigin="" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" rel="stylesheet">
+<script crossorigin="" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style id="loc-share-css">
+  /* Kartu lokasi di bubble chat (gaya WhatsApp) */
+  .loc-card{display:block;width:250px;max-width:100%;background:#fff;color:#111827;border-radius:12px;overflow:hidden;text-decoration:none;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .loc-map{position:relative;width:100%;height:132px;background:#E5E7EB;overflow:hidden}
+  .loc-map .loc-tiles{position:absolute;left:50%;top:50%;width:0;height:0}
+  .loc-map img{position:absolute;width:256px;height:256px;max-width:none;user-select:none;-webkit-user-drag:none}
+  .loc-map .loc-pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-92%);color:#EF4444;font-size:38px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));font-variation-settings:'FILL' 1}
+  .loc-map .loc-attr{position:absolute;right:3px;bottom:2px;font-size:8px;color:#374151;background:rgba(255,255,255,.75);padding:0 3px;border-radius:3px}
+  .loc-info{padding:8px 10px 9px}
+  .loc-info .loc-title{font-size:12px;font-weight:800;display:flex;align-items:center;gap:4px}
+  .loc-info .loc-coord{font-size:10px;color:#6B7280;margin-top:1px;font-family:ui-monospace,Menlo,monospace}
+  .loc-info .loc-open{font-size:10px;font-weight:700;color:#0077CC;margin-top:3px}
+  /* Modal pilih lokasi */
+  #loc-share-map{position:relative;z-index:0;isolation:isolate;width:100%;height:280px;border-radius:14px;overflow:hidden;border:1px solid #E5E7EB;background:#F3F4F6}
+  #loc-share-modal .leaflet-container{font-family:inherit}
+  .loc-pin-icon{background:none;border:0}
+  .loc-pin-icon span{font-size:42px;line-height:1;color:#EF4444;font-variation-settings:'FILL' 1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+  #loc-share-send[disabled]{opacity:.45;pointer-events:none}
+</style>
 <script>if(window.Chart){Chart.defaults.color="#D9E6FF";Chart.defaults.borderColor="rgba(255,255,255,.16)";}</script>
 <script>
   tailwind.config = {
@@ -863,6 +933,708 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
 </style>
 <script>try{if(localStorage.getItem('pesaner_user'))document.documentElement.classList.add('has-session');}catch(e){}</script>
 <style id="session-early">html.has-session #app-login{display:none!important}html.has-session #app-main{display:block!important}</style>
+<style id="cute-3d-theme">
+:root {
+  --c-bg-1: #FDF2F8;
+  --c-bg-2: #EEF2FF;
+  --c-bg-3: #ECFEFF;
+  --c-ink: #1E1B4B;
+  --c-ink-soft: #4C4675;
+  --c-ink-muted: #7C75A8;
+  --c-pink: #FF5E9C;
+  --c-pink-d: #D93876;
+  --c-peach: #FF8A65;
+  --c-lilac: #8B5CF6;
+  --c-lilac-d: #6D28D9;
+  --c-mint: #10B981;
+  --c-mint-d: #059669;
+  --c-sky: #38BDF8;
+  --c-amber: #FFB800;
+  --c-amber-d: #D99500;
+  --clay-surface: linear-gradient(155deg, rgba(255,255,255,0.95) 0%, rgba(255,247,253,0.90) 100%);
+  --clay-border: rgba(255, 255, 255, 0.98);
+  --clay-shadow:
+    0 18px 36px -14px rgba(139, 92, 246, 0.16),
+    0 6px 14px -4px rgba(255, 94, 156, 0.10),
+    inset 0 3px 6px rgba(255, 255, 255, 1),
+    inset 0 -4px 10px rgba(221, 214, 254, 0.35);
+  --clay-shadow-hover:
+    0 24px 44px -12px rgba(236, 72, 153, 0.22),
+    0 10px 20px -6px rgba(139, 92, 246, 0.16),
+    inset 0 4px 8px rgba(255, 255, 255, 1),
+    inset 0 -4px 12px rgba(251, 207, 232, 0.45);
+}
+
+/* Mode Malam Cute Berry (Opsional lewat tombol sakelar) */
+html.cute-dark {
+  --c-bg-1: #191330;
+  --c-bg-2: #241942;
+  --c-bg-3: #16243E;
+  --c-ink: #FFF7FD;
+  --c-ink-soft: #E2D9F3;
+  --c-ink-muted: #B8A9D9;
+  --clay-surface: linear-gradient(155deg, rgba(49,35,89,0.90) 0%, rgba(30,22,58,0.94) 100%);
+  --clay-border: rgba(244, 114, 182, 0.28);
+  --clay-shadow:
+    0 20px 40px -14px rgba(9, 5, 26, 0.65),
+    inset 0 2px 4px rgba(255, 255, 255, 0.16),
+    inset 0 -4px 10px rgba(15, 10, 36, 0.5);
+  --clay-shadow-hover:
+    0 26px 48px -12px rgba(236, 72, 153, 0.3),
+    inset 0 2px 6px rgba(255, 255, 255, 0.24);
+}
+
+/* ===== BACKGROUND FRESH PASTEL & 3D FLOATING ORBS ===== */
+body, #app-login {
+  color: var(--c-ink) !important;
+  background-color: var(--c-bg-1) !important;
+  background-image:
+    radial-gradient(rgba(236, 72, 153, 0.12) 1.5px, transparent 1.5px),
+    radial-gradient(circle at 12% 10%, rgba(255, 182, 217, 0.58), transparent 38%),
+    radial-gradient(circle at 88% 18%, rgba(167, 243, 208, 0.54), transparent 40%),
+    radial-gradient(circle at 78% 82%, rgba(196, 181, 253, 0.52), transparent 44%),
+    radial-gradient(circle at 20% 85%, rgba(186, 230, 253, 0.56), transparent 42%),
+    linear-gradient(160deg, var(--c-bg-1) 0%, var(--c-bg-2) 52%, var(--c-bg-3) 100%) !important;
+  background-size: 28px 28px, auto, auto, auto, auto, auto !important;
+  background-attachment: fixed !important;
+  transition: background 0.4s ease, color 0.3s ease;
+}
+
+html.cute-dark body,
+html.cute-dark #app-login {
+  background-image:
+    radial-gradient(rgba(244, 114, 182, 0.14) 1.5px, transparent 1.5px),
+    radial-gradient(circle at 15% 15%, rgba(236, 72, 153, 0.25), transparent 42%),
+    radial-gradient(circle at 85% 25%, rgba(139, 92, 246, 0.28), transparent 45%),
+    linear-gradient(165deg, #16102B 0%, #231742 55%, #14223B 100%) !important;
+}
+
+/* Ikon Latar Belakang Melayang 3D Glossy */
+.fa-bg {
+  opacity: 0.44 !important;
+  z-index: 0;
+}
+.fa-bg i {
+  background: linear-gradient(135deg, #FF6CAB 0%, #8B5CF6 50%, #38BDF8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  filter: drop-shadow(0 8px 14px rgba(139, 92, 246, 0.22));
+  animation: cuteFloatOrb 8s ease-in-out infinite !important;
+}
+@keyframes cuteFloatOrb {
+  0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)) scale(1); }
+  50% { transform: translateY(-20px) rotate(calc(var(--r, 0deg) + 12deg)) scale(1.08); }
+}
+
+/* ===== 3D CLAYMORPHISM CARDS & SURFACES ===== */
+.card, .post-card, .login-card, .modal {
+  background: var(--clay-surface) !important;
+  border: 2px solid var(--clay-border) !important;
+  border-radius: 28px !important;
+  box-shadow: var(--clay-shadow) !important;
+  color: var(--c-ink) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.28s ease !important;
+}
+
+.post-card:hover, .card:hover {
+  transform: translateY(-4px) scale(1.005);
+  box-shadow: var(--clay-shadow-hover) !important;
+}
+
+.modal, .login-card {
+  border-radius: 34px !important;
+}
+
+.login-monster {
+  filter: drop-shadow(0 14px 18px rgba(236, 72, 153, 0.32)) !important;
+}
+
+/* Kontras Teks Tajam di Tema Pastel & Berry */
+.text-on-surface-muted {
+  color: var(--c-ink-soft) !important;
+}
+#app-main [style*="color:#1A1D23"],
+#app-main [style*="color:#6B7280"],
+#app-login [style*="color:#1A1D23"],
+#app-login [style*="color:#6B7280"] {
+  color: var(--c-ink) !important;
+}
+.privacy-badge, .chat-bubble-time.me, .chat-bubble-time.them {
+  color: var(--c-ink-muted) !important;
+}
+.post-link {
+  color: var(--c-pink-d) !important;
+  font-weight: 700;
+}
+html.cute-dark .post-link { color: #F9A8D4 !important; }
+
+/* Tombol Language & SFX Pill */
+#lang-toggle, #lang-toggle-login {
+  border: 2px solid rgba(196, 181, 253, 0.8) !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 0 4px 10px -4px rgba(139, 92, 246, 0.18);
+}
+#lang-toggle button, #lang-toggle-login button {
+  color: var(--c-ink) !important;
+  font-weight: 800 !important;
+}
+html.cute-dark #lang-toggle,
+html.cute-dark #lang-toggle-login {
+  background: rgba(49, 35, 89, 0.85) !important;
+  border-color: rgba(244, 114, 182, 0.4) !important;
+}
+html.cute-dark #lang-toggle button,
+html.cute-dark #lang-toggle-login button {
+  color: #FFF !important;
+}
+.sfx-btn {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 2px solid rgba(196, 181, 253, 0.8) !important;
+  color: var(--c-ink) !important;
+  box-shadow: 0 4px 10px -4px rgba(139, 92, 246, 0.18);
+}
+html.cute-dark .sfx-btn {
+  background: rgba(49, 35, 89, 0.85) !important;
+  color: #FFF !important;
+}
+
+/* ===== HEADER, SIDEBAR & MOBILE FLOATING PILL NAV ===== */
+#app-main header, #app-main aside {
+  background: rgba(255, 255, 255, 0.84) !important;
+  border-color: rgba(244, 114, 182, 0.22) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  box-shadow: 0 8px 24px -10px rgba(139, 92, 246, 0.14) !important;
+}
+html.cute-dark #app-main header,
+html.cute-dark #app-main aside {
+  background: rgba(30, 21, 59, 0.86) !important;
+  border-color: rgba(244, 114, 182, 0.24) !important;
+}
+
+/* Logo & Teks Primary Gradient Youthful */
+#app-main header .text-primary,
+.login-card .text-primary {
+  background: linear-gradient(120deg, #FF5E9C 0%, #8B5CF6 52%, #06B6D4 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  font-family: 'Fredoka', sans-serif !important;
+  font-weight: 700 !important;
+  filter: drop-shadow(0 2px 6px rgba(236, 72, 153, 0.18));
+}
+
+/* Navigasi Kiri & Bawah */
+.nav-link {
+  color: var(--c-ink-soft) !important;
+  border-radius: 20px !important;
+  font-weight: 600 !important;
+  transition: all 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+.nav-link:hover {
+  background: linear-gradient(135deg, rgba(255, 94, 156, 0.14), rgba(139, 92, 246, 0.14)) !important;
+  color: var(--c-pink) !important;
+  transform: translateX(4px) scale(1.02);
+}
+.nav-link.active {
+  background: linear-gradient(135deg, #FF5E9C 0%, #8B5CF6 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 6px 16px -4px rgba(236, 72, 153, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.45) !important;
+}
+.nav-link.active .material-symbols-outlined {
+  color: #FFFFFF !important;
+  animation: jellyBounce 0.5s ease;
+}
+
+@media (max-width: 767px) {
+  #app-main nav.fixed {
+    left: 10px !important;
+    right: 10px !important;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    border-radius: 28px !important;
+    background: rgba(255, 255, 255, 0.94) !important;
+    border: 2px solid rgba(255, 255, 255, 0.98) !important;
+    box-shadow: 0 14px 32px -8px rgba(139, 92, 246, 0.28), inset 0 2px 4px #fff !important;
+    padding: 4px 6px !important;
+  }
+  html.cute-dark #app-main nav.fixed {
+    background: rgba(35, 24, 68, 0.94) !important;
+    border-color: rgba(244, 114, 182, 0.32) !important;
+  }
+  #app-main nav.fixed .nav-link {
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 8px;
+    font-size: 11px;
+    border-radius: 20px !important;
+  }
+  #app-main nav.fixed .nav-link:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* ===== 3D CANDY BUTTONS & JELLY ANIMATIONS ===== */
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #FF5E9C 0%, #FF8A65 52%, #FFB800 100%) !important;
+  color: #FFFFFF !important;
+  border-radius: 999px !important;
+  font-family: 'Fredoka', sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em;
+  border: 1.5px solid rgba(255, 255, 255, 0.65) !important;
+  box-shadow:
+    0 6px 0 var(--c-pink-d),
+    0 12px 22px -6px rgba(255, 94, 156, 0.48),
+    inset 0 2px 4px rgba(255, 255, 255, 0.55) !important;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, filter 0.18s ease !important;
+}
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -60%;
+  width: 40%;
+  height: 200%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+  transform: rotate(25deg);
+  animation: candyShimmer 4.5s infinite;
+  pointer-events: none;
+}
+@keyframes candyShimmer {
+  0%, 75% { left: -60%; }
+  100% { left: 130%; }
+}
+.btn-primary:hover {
+  transform: translateY(-2px) scale(1.03);
+  filter: brightness(1.05);
+}
+.btn-primary:active {
+  transform: translateY(4px) scale(0.96, 1.03);
+  box-shadow: 0 2px 0 var(--c-pink-d), 0 6px 12px rgba(255, 94, 156, 0.35) !important;
+}
+
+.btn-outline {
+  background: rgba(255, 255, 255, 0.88) !important;
+  color: var(--c-ink) !important;
+  border: 2px solid rgba(196, 181, 253, 0.72) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 4px 10px -4px rgba(139, 92, 246, 0.15), inset 0 2px 3px #fff !important;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+html.cute-dark .btn-outline {
+  background: rgba(255, 255, 255, 0.10) !important;
+  color: #FFF !important;
+  border-color: rgba(244, 114, 182, 0.35) !important;
+}
+.btn-outline:hover {
+  transform: translateY(-2px);
+  border-color: var(--c-pink) !important;
+  color: var(--c-pink) !important;
+}
+.btn-outline.active-toggle {
+  background: linear-gradient(135deg, #8B5CF6, #EC4899) !important;
+  color: #FFFFFF !important;
+  border-color: transparent !important;
+  box-shadow: 0 6px 14px -4px rgba(139, 92, 246, 0.45) !important;
+}
+
+.action-btn {
+  color: var(--c-ink-soft) !important;
+  border-radius: 999px !important;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s !important;
+}
+.action-btn:hover {
+  background: rgba(255, 94, 156, 0.12) !important;
+  color: var(--c-pink) !important;
+  transform: scale(1.06);
+}
+.action-btn.liked {
+  color: #F43F5E !important;
+  background: rgba(244, 63, 94, 0.12) !important;
+}
+.action-btn.liked .material-symbols-outlined {
+  animation: jellyBounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.tab-btn {
+  color: var(--c-ink-muted) !important;
+  font-weight: 700 !important;
+}
+.tab-btn.active {
+  color: var(--c-pink) !important;
+  border-bottom-color: var(--c-pink) !important;
+}
+
+@keyframes jellyBounce {
+  0% { transform: scale(1, 1); }
+  30% { transform: scale(1.24, 0.82); }
+  55% { transform: scale(0.9, 1.14); }
+  75% { transform: scale(1.06, 0.96); }
+  100% { transform: scale(1, 1); }
+}
+
+/* ===== FORM INPUTS SOFT CLAY ===== */
+textarea, input[type=text], input[type=password], input[type=email],
+input[type=number], input[type=date], input[type=search], input[type=tel], input[type=url], select {
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: var(--c-ink) !important;
+  border: 2px solid rgba(221, 214, 254, 0.9) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 2px 5px rgba(139, 92, 246, 0.06) !important;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s !important;
+}
+html.cute-dark textarea,
+html.cute-dark input[type=text],
+html.cute-dark input[type=password],
+html.cute-dark select {
+  background: rgba(22, 15, 46, 0.85) !important;
+  color: #FFF !important;
+  border-color: rgba(167, 139, 250, 0.35) !important;
+}
+textarea::placeholder, input::placeholder {
+  color: var(--c-ink-muted) !important;
+}
+textarea:focus, input:focus, select:focus {
+  border-color: var(--c-pink) !important;
+  box-shadow: 0 0 0 4px rgba(255, 94, 156, 0.18) !important;
+}
+select option {
+  background: #FFFFFF;
+  color: #1E1B4B;
+}
+
+/* ===== CHAT BUBBLES & THREAD ===== */
+.chat-list-item {
+  border-radius: 20px !important;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+.chat-list-item:hover {
+  background: rgba(255, 94, 156, 0.10) !important;
+  transform: translateX(4px);
+}
+.chat-unread-badge {
+  background: linear-gradient(135deg, #FF5E9C, #8B5CF6) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 3px 8px rgba(255, 94, 156, 0.4);
+}
+.chat-bubble.me {
+  background: linear-gradient(135deg, #FF5E9C 0%, #8B5CF6 100%) !important;
+  color: #FFFFFF !important;
+  border-radius: 22px 22px 6px 22px !important;
+  box-shadow: 0 6px 14px -4px rgba(236, 72, 153, 0.4), inset 0 2px 3px rgba(255, 255, 255, 0.35) !important;
+}
+.chat-bubble.them {
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: var(--c-ink) !important;
+  border: 1.5px solid rgba(221, 214, 254, 0.9) !important;
+  border-radius: 22px 22px 22px 6px !important;
+  box-shadow: 0 6px 14px -6px rgba(139, 92, 246, 0.16) !important;
+}
+html.cute-dark .chat-bubble.them {
+  background: rgba(49, 35, 89, 0.92) !important;
+  color: #FFF !important;
+}
+
+@media (max-width: 767px) {
+  #chat-thread-view:not(.hidden), #group-thread-view:not(.hidden) {
+    background-color: var(--c-bg-1) !important;
+    background-image:
+      radial-gradient(rgba(236, 72, 153, 0.12) 1.5px, transparent 1.5px),
+      linear-gradient(160deg, var(--c-bg-1) 0%, var(--c-bg-2) 55%, var(--c-bg-3) 100%) !important;
+  }
+}
+
+/* ===== 3D MASCOT STAGE & AVATARS ===== */
+.avatar {
+  background: linear-gradient(135deg, #FBCFE8, #DDD6FE) !important;
+  border: 2.5px solid #FFFFFF !important;
+  box-shadow: 0 6px 14px rgba(139, 92, 246, 0.22) !important;
+}
+#profile-avatar {
+  border: 4px solid #FF5E9C !important;
+  box-shadow: 0 12px 24px -6px rgba(255, 94, 156, 0.45) !important;
+}
+.mascot-glow {
+  background: radial-gradient(circle, rgba(255, 94, 156, 0.38), rgba(139, 92, 246, 0.24), transparent 70%) !important;
+}
+.mascot-tabs button {
+  background: rgba(255, 255, 255, 0.85) !important;
+  border: 1.5px solid rgba(221, 214, 254, 0.9) !important;
+  box-shadow: 0 4px 8px rgba(139, 92, 246, 0.12);
+}
+.mascot-tabs button.on {
+  border: 2px solid #FF5E9C !important;
+  background: #FFF0F7 !important;
+  transform: scale(1.1);
+}
+.mascot-lvl {
+  background: linear-gradient(135deg, #FF5E9C, #FFB800) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 10px rgba(255, 94, 156, 0.35);
+}
+.cover-placeholder {
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.35) 2px, transparent 2px) 0 0/22px 22px,
+    linear-gradient(125deg, #FF6CAB 0%, #A855F7 48%, #38BDF8 100%) !important;
+}
+
+/* ===== JURNAL HARIAN HARMONIZED 3D CLAY ===== */
+#tab-journal .jr-card,
+#tab-journal .jr-entry {
+  background: var(--clay-surface) !important;
+  border: 2px solid var(--clay-border) !important;
+  box-shadow: var(--clay-shadow) !important;
+  color: var(--c-ink) !important;
+}
+#tab-journal .jr-title,
+#tab-journal .jr-edate,
+#tab-journal .jr-ebody,
+#tab-journal .jr-collapse,
+#tab-journal .jr-mood {
+  color: var(--c-ink) !important;
+}
+#tab-journal .jr-h3,
+#tab-journal .jr-tl-title,
+#tab-journal .jr-sub,
+#tab-journal .jr-greet,
+#tab-journal .jr-date-pill,
+#tab-journal .jr-hint,
+#tab-journal .jr-etime,
+#tab-journal .jr-count,
+#tab-journal .jr-mixrow {
+  color: var(--c-ink-soft) !important;
+}
+#tab-journal .jr-spark {
+  background: linear-gradient(125deg, rgba(255, 94, 156, 0.14), rgba(16, 185, 129, 0.14), rgba(255, 184, 0, 0.16)) !important;
+  border-color: rgba(255, 94, 156, 0.25) !important;
+}
+#tab-journal .jr-spark-tag {
+  background: linear-gradient(135deg, #FF5E9C, #8B5CF6) !important;
+  color: #FFFFFF !important;
+}
+#tab-journal .jr-quote {
+  color: var(--c-ink) !important;
+}
+#tab-journal .jr-mood,
+#tab-journal .jr-stat,
+#tab-journal .jr-day,
+#tab-journal .jr-chip,
+#tab-journal .jr-dice {
+  background: rgba(255, 255, 255, 0.78) !important;
+  border-color: rgba(221, 214, 254, 0.9) !important;
+  color: var(--c-ink) !important;
+}
+html.cute-dark #tab-journal .jr-mood,
+html.cute-dark #tab-journal .jr-stat,
+html.cute-dark #tab-journal .jr-day,
+html.cute-dark #tab-journal .jr-chip,
+html.cute-dark #tab-journal .jr-dice {
+  background: rgba(255, 255, 255, 0.10) !important;
+  color: #FFF !important;
+}
+#tab-journal .jr-chip.on {
+  background: linear-gradient(135deg, #FF5E9C, #8B5CF6) !important;
+  color: #FFFFFF !important;
+}
+#tab-journal .jr-stat b {
+  color: var(--c-pink) !important;
+}
+#tab-journal .jr-streak {
+  background: rgba(255, 184, 0, 0.2) !important;
+  color: #B45309 !important;
+}
+#tab-journal .jr-streak b {
+  color: #92400E !important;
+}
+html.cute-dark #tab-journal .jr-streak b { color: #FDE68A !important; }
+#tab-journal .jr-empty-box {
+  background: rgba(255, 255, 255, 0.65) !important;
+  border-color: rgba(236, 72, 153, 0.35) !important;
+  color: var(--c-ink-soft) !important;
+}
+
+/* ===== TOAST & PWA CARD ===== */
+.toast {
+  background: linear-gradient(135deg, #FF5E9C 0%, #8B5CF6 100%) !important;
+  color: #FFFFFF !important;
+  border-radius: 20px !important;
+  box-shadow: 0 12px 28px -6px rgba(236, 72, 153, 0.5) !important;
+}
+.pwa-card {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(253, 242, 248, 0.96)) !important;
+  color: var(--c-ink) !important;
+  border: 2px solid #FFFFFF !important;
+  box-shadow: 0 20px 40px -12px rgba(139, 92, 246, 0.35) !important;
+}
+.pwa-card p { color: var(--c-ink-soft) !important; }
+.pwa-card .go {
+  background: linear-gradient(135deg, #FF5E9C, #FF8A65) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 0 var(--c-pink-d) !important;
+}
+
+/* ===== NEWBIE-FRIENDLY FLOATING DOCK & ONBOARDING MODAL ===== */
+#cute-helper-dock {
+  position: fixed;
+  right: 14px;
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  z-index: 85;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+@media (min-width: 768px) {
+  #cute-helper-dock { bottom: 22px; right: 22px; }
+}
+body.chat-open #cute-helper-dock { display: none !important; }
+
+.cute-pill-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 2px solid #FFFFFF;
+  background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(253,242,248,0.95));
+  color: var(--c-ink);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -6px rgba(139, 92, 246, 0.32), inset 0 2px 4px #fff;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+html.cute-dark .cute-pill-fab {
+  background: linear-gradient(135deg, #312359, #1E163A);
+  color: #FFF;
+  border-color: rgba(244, 114, 182, 0.4);
+}
+.cute-pill-fab:hover { transform: translateY(-2px) scale(1.05); }
+.cute-pill-fab:active { transform: scale(0.94); }
+
+#newbie-tour-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: rgba(30, 27, 75, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+#newbie-tour-overlay.open { display: flex; }
+
+.newbie-card {
+  width: 100%;
+  max-width: 410px;
+  border-radius: 34px;
+  padding: 24px 22px 20px;
+  background: linear-gradient(160deg, #FFFFFF 0%, #FDF2F8 55%, #EEF2FF 100%);
+  border: 3px solid #FFFFFF;
+  color: #1E1B4B;
+  text-align: center;
+  box-shadow:
+    0 28px 60px -15px rgba(139, 92, 246, 0.42),
+    inset 0 4px 8px #FFFFFF,
+    inset 0 -6px 14px rgba(244, 114, 182, 0.18);
+  animation: popIn 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.newbie-mascot-badge {
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 12px;
+  border-radius: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38px;
+  background: linear-gradient(135deg, #FF5E9C, #8B5CF6);
+  box-shadow: 0 12px 24px -6px rgba(255, 94, 156, 0.5), inset 0 3px 6px rgba(255,255,255,0.55);
+  animation: clayFloatOrb 3s ease-in-out infinite;
+}
+@keyframes clayFloatOrb {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.05); }
+}
+.newbie-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 14px 0 16px;
+}
+.newbie-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #DDD6FE;
+  transition: all 0.25s ease;
+}
+.newbie-dots span.on {
+  width: 24px;
+  background: linear-gradient(90deg, #FF5E9C, #8B5CF6);
+}
+</style>
+<style id="cute-ui-css">
+/* ===== Menu lampiran 3D imut (clay + spring) — memakai token tema: --c-*, --clay-* (otomatis ikut mode gelap) ===== */
+#chat-attach-menu.cute-menu:not(.hidden),#group-attach-menu.cute-menu:not(.hidden){display:grid!important;grid-template-columns:repeat(3,1fr);gap:9px;padding:12px 12px 14px!important;margin:0 4px 8px;max-height:min(54vh,430px)!important;overflow-y:auto;border:1.5px solid var(--clay-border)!important;border-radius:28px;background:var(--clay-surface)!important;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:var(--clay-shadow);transform-origin:bottom left;animation:cmSheet .5s cubic-bezier(.34,1.5,.64,1);scrollbar-width:none}
+@media(min-width:480px){#chat-attach-menu.cute-menu:not(.hidden),#group-attach-menu.cute-menu:not(.hidden){grid-template-columns:repeat(4,1fr)}}
+@keyframes cmSheet{from{opacity:0;transform:translateY(34px) scale(.88)}}
+.cute-menu .cm-head{grid-column:1/-1;display:flex;flex-direction:column;gap:1px;padding:0 4px 2px;color:var(--c-ink)}
+.cute-menu .cm-head b{font-family:Fredoka,'Plus Jakarta Sans',sans-serif;font-size:15px}
+.cute-menu .cm-head span{font-size:11.5px;color:var(--c-ink-muted)}.cute-menu .cm-head i{font-style:normal;font-weight:800;color:var(--c-pink)}
+.cute-menu .att-tile{gap:3px;padding:10px 3px 9px;border-radius:20px;border:1px solid rgba(139,92,246,.16);border-bottom:4px solid rgba(139,92,246,.28);background:rgba(139,92,246,.07);color:var(--c-ink);transition:transform .2s cubic-bezier(.34,1.56,.64,1),background .2s;position:relative}
+.cute-menu:not(.hidden) .att-tile{animation:cmTile .55s cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(var(--n)*42ms + 80ms)}
+@keyframes cmTile{from{opacity:0;transform:translateY(22px) scale(.7)}}
+.cute-menu .att-tile:hover{background:rgba(255,94,156,.13);transform:translateY(-3px) rotate(-1.5deg)}
+.cute-menu .att-tile:active{transform:translateY(3px) scale(.95);border-bottom-width:1px}
+.cute-menu .att-tile:focus-visible{outline:3px solid var(--c-lilac);outline-offset:2px}
+.cute-menu .att-tile .o{width:50px;height:50px;border-radius:18px;display:grid;place-items:center;font-size:26px;background:linear-gradient(145deg,var(--a),var(--b));box-shadow:inset 0 3px 4px rgba(255,255,255,.55),inset 0 -5px 7px rgba(0,0,0,.2),0 5px 0 var(--d);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.cute-menu .att-tile:hover .o{transform:scale(1.12) rotate(8deg)}
+.cute-menu .att-tile .o span{filter:drop-shadow(0 3px 2px rgba(0,0,0,.3))}
+.cute-menu .att-tile b{font-family:Fredoka,'Plus Jakarta Sans',sans-serif;font-size:11.5px;font-weight:600;margin-top:4px;line-height:1.1}
+.cute-menu .att-tile small{font-size:9.5px;line-height:1.15;color:var(--c-ink-muted);text-align:center;font-weight:600}
+.cute-menu .att-tile.w{grid-column:span 2;flex-direction:row;gap:11px;background:linear-gradient(120deg,rgba(255,224,130,.42),rgba(255,154,205,.32),rgba(167,139,250,.34));border-color:rgba(255,184,0,.4);border-bottom-color:rgba(217,149,0,.5)}
+.cute-menu .att-tile.w div{text-align:left}.cute-menu .att-tile.w small{display:block;text-align:left}
+.cute-menu .att-tile.w.w3{grid-column:span 3}
+.chat-input-bar>button:first-child{width:44px!important;height:44px!important;background:linear-gradient(145deg,var(--c-pink),var(--c-lilac))!important;color:#fff!important;box-shadow:inset 0 3px 3px rgba(255,255,255,.55),0 4px 0 var(--c-lilac-d);transition:transform .45s cubic-bezier(.34,1.56,.64,1),background .3s}
+.chat-input-bar>button:first-child:active{transform:translateY(3px) scale(.94);box-shadow:inset 0 3px 3px rgba(255,255,255,.55),0 1px 0 var(--c-lilac-d)}
+#chat-attach-menu:not(.hidden)~.chat-input-bar>button:first-child,#group-attach-menu:not(.hidden)~.chat-input-bar>button:first-child{transform:rotate(135deg);background:linear-gradient(145deg,#fb7185,#f43f5e)!important}
+#chat-attach-menu.hidden~.chat-input-bar>button:first-child,#group-attach-menu.hidden~.chat-input-bar>button:first-child{animation:cmRing 2.6s ease-out 3}
+@keyframes cmRing{0%{box-shadow:inset 0 3px 3px rgba(255,255,255,.55),0 4px 0 var(--c-lilac-d),0 0 0 0 rgba(255,94,156,.7)}100%{box-shadow:inset 0 3px 3px rgba(255,255,255,.55),0 4px 0 var(--c-lilac-d),0 0 0 14px rgba(255,94,156,0)}}
+.chat-input-bar .emoji-trigger{background:rgba(139,92,246,.13)!important;color:var(--c-ink);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.chat-input-bar .emoji-trigger:hover{transform:scale(1.12) rotate(-8deg)}
+@media(prefers-reduced-motion:reduce){.cute-menu,.cute-menu .att-tile,.chat-input-bar>button:first-child{animation:none!important;transition:none!important}}
+</style>
+<style id="light-fix-css">
+/* ===== Perbaikan kontras MODE CERAH (mode Berry/html.cute-dark tidak diubah) =====
+   Sebelumnya beberapa popup masih berlatar biru tua tetap sementara teksnya ikut warna gelap tema cerah. */
+html:not(.cute-dark) .bg-white.absolute,html:not(.cute-dark) .bg-white.fixed,html:not(.cute-dark) #wa-post-dropdown{background:var(--clay-surface)!important;color:var(--c-ink)!important;border:1.5px solid rgba(139,92,246,.25)!important;box-shadow:0 14px 34px -10px rgba(139,92,246,.35)}
+/* Pencarian di header */
+html:not(.cute-dark) #pn-hs-in{color:var(--c-ink)!important;background-color:rgba(255,255,255,.92)!important;border:1.5px solid rgba(139,92,246,.3)!important;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%238B5CF6' stroke-width='2.5' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M20 20l-3.5-3.5'/></svg>")!important}
+html:not(.cute-dark) #pn-hs-in::placeholder{color:#6B6494}
+html:not(.cute-dark) #pn-hs-in:focus{border-color:var(--c-pink)!important;box-shadow:0 0 0 4px rgba(255,94,156,.18);outline:0}
+html:not(.cute-dark) #pn-hs-dd{background:var(--clay-surface);color:var(--c-ink);border:1.5px solid rgba(139,92,246,.28);box-shadow:0 16px 36px -10px rgba(139,92,246,.4)}
+html:not(.cute-dark) #pn-hs-dd p{color:var(--c-ink)}
+html:not(.cute-dark) #pn-hs-dd .flex-1 p+p,html:not(.cute-dark) #pn-hs-dd .pn-hs-h{color:#6B6494!important;opacity:1}
+html:not(.cute-dark) #pn-hs-dd .chat-list-item:hover{background:rgba(255,94,156,.12)!important}
+/* Tab Text/Images/YouTube + chip filter */
+html:not(.cute-dark) .pn-types{background:rgba(139,92,246,.13);border-color:rgba(139,92,246,.25)}
+html:not(.cute-dark) .pn-types button{color:var(--c-ink)}
+html:not(.cute-dark) .pn-types button.on{color:#091A4B}
+html:not(.cute-dark) .pn-chips button{color:var(--c-ink);background:rgba(139,92,246,.12);border-color:rgba(139,92,246,.25)}
+html:not(.cute-dark) .pn-chips button.on{color:#fff;background:linear-gradient(135deg,var(--c-pink),var(--c-lilac));border-color:transparent}
+/* Kartu & tombol "Muat Lainnya / Load more" */
+html:not(.cute-dark) .pn-card.pn-more{background:linear-gradient(160deg,#FFE3F0,#E4DAFF);border-color:var(--c-pink);color:var(--c-ink);box-shadow:0 8px 20px -8px rgba(139,92,246,.45)}
+html:not(.cute-dark) .pn-card.pn-more b{color:var(--c-ink)}
+html:not(.cute-dark) #btn-load-more-feed{background:linear-gradient(135deg,var(--c-pink),var(--c-lilac))!important;color:#fff!important}
+</style>
 </head>
 <body class="text-on-surface">
 <script type="module">
@@ -959,7 +1731,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
         <button id="pn-hs-btn" class="sfx-btn" title="Cari" aria-label="Cari" onclick="openNewChatModal()"><i class="fa-solid fa-magnifying-glass"></i></button>
         <button id="pn-hbtn" class="sfx-btn" title="Musik" aria-label="Musik" onclick="PN.power()">🎵</button>
         <button id="sfx-btn" class="sfx-btn" title="Sound FX" onclick="toggleSfx()"><i class="fa-solid fa-volume-high" id="sfx-icon"></i></button>
-        <img id="header-avatar" src="data:image/svg+xml;charset=utf-8,%3Csvg viewBox='-12 -2 224 214' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='-12' y='-2' width='224' height='214' fill='%232A66F6'/%3E%3Ccircle cx='100' cy='115' r='65' fill='%23FFC837'/%3E%3Ccircle cx='75' cy='105' r='11' fill='%231E293B'/%3E%3Ccircle cx='125' cy='105' r='11' fill='%231E293B'/%3E%3C/svg%3E" class="avatar w-8 h-8 cursor-pointer" onclick="goToOwnProfile()"/>
+        <img alt="" id="header-avatar" src="data:image/svg+xml;charset=utf-8,%3Csvg viewBox='-12 -2 224 214' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='-12' y='-2' width='224' height='214' fill='%232A66F6'/%3E%3Ccircle cx='100' cy='115' r='65' fill='%23FFC837'/%3E%3Ccircle cx='75' cy='105' r='11' fill='%231E293B'/%3E%3Ccircle cx='125' cy='105' r='11' fill='%231E293B'/%3E%3C/svg%3E" class="avatar w-8 h-8 cursor-pointer" onclick="goToOwnProfile()"/>
       </div>
     </div>
   </header>
@@ -1011,7 +1783,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
         <!-- Create post box -->
         <div class="card p-4 mb-5">
           <div class="flex gap-3 items-center">
-            <img id="feed-avatar" src="" class="avatar w-10 h-10"/>
+            <img alt="" id="feed-avatar" src="" class="avatar w-10 h-10"/>
             <button onclick="openPostModal()" class="flex-1 text-left text-on-surface-muted text-sm px-4 py-3 rounded-full bg-gray-50 hover:bg-gray-100 transition-colors border border-gray-200 font-medium" data-i18n="feed_composer_placeholder">
               Apa yang ingin kamu bagikan?
             </button>
@@ -1056,7 +1828,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
         <input type="file" id="avatar-file-input" accept="image/*" class="hidden" onchange="onAvatarFileSelected(event)"/>
         <div class="max-w-[600px] mx-auto px-4 relative">
           <div class="absolute -top-12 left-4" style="position:relative;">
-            <img id="profile-avatar" src="" class="avatar w-24 h-24 border-4 border-white shadow"/>
+            <img alt="" id="profile-avatar" src="" class="avatar w-24 h-24 border-4 border-white shadow"/>
             <button id="btn-change-avatar" onclick="triggerAvatarUpload()" class="hidden" style="position:absolute;right:-2px;bottom:-2px;background:rgba(0,0,0,.55);color:#fff;border:none;border-radius:999px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;">
               <span class="material-symbols-outlined" style="font-size:15px;">photo_camera</span>
             </button>
@@ -1557,7 +2329,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
             <button onclick="backToChatList()" class="p-1.5 rounded-full hover:bg-gray-100">
               <span class="material-symbols-outlined">arrow_back</span>
             </button>
-            <img id="chat-thread-avatar" src="" class="avatar w-9 h-9 cursor-pointer"/>
+            <img alt="" id="chat-thread-avatar" src="" class="avatar w-9 h-9 cursor-pointer"/>
             <div class="flex-1 min-w-0 cursor-pointer" id="chat-thread-header-info">
               <p id="chat-thread-name" class="font-bold text-sm truncate"></p>
               <p id="chat-thread-username" class="text-xs text-on-surface-muted truncate"></p>
@@ -1587,18 +2359,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
           </div>
 
           <!-- Menu lampiran lengkap (gaya BubblyChat): kamera langsung, upload, kontak, video note, voice note -->
-          <div id="chat-attach-menu" class="hidden sticky bottom-[52px] bg-bg att-grid">
-            <button type="button" class="att-tile" style="--bg:#FFF1F2;--b:#FFE4E6;--c:#E11D48;" onclick="attCapture('chat','photo')"><span class="ico">📸</span><span>Ambil Foto</span></button>
-            <button type="button" class="att-tile" style="--bg:#FDF2F8;--b:#FCE7F3;--c:#DB2777;" onclick="chatAttach('image')"><span class="ico">🖼️</span><span>Upload Foto</span></button>
-            <button type="button" class="att-tile" style="--bg:#FFFBEB;--b:#FEF3C7;--c:#B45309;" onclick="attCapture('chat','video')"><span class="ico">📹</span><span>Rekam Video</span></button>
-            <button type="button" class="att-tile" style="--bg:#FFF7ED;--b:#FFEDD5;--c:#EA580C;" onclick="chatAttach('video')"><span class="ico">📁</span><span>Upload Video</span></button>
-            <button type="button" class="att-tile" style="--bg:#EFF6FF;--b:#DBEAFE;--c:#2563EB;" onclick="chatAttach('document')"><span class="ico">📄</span><span>Upload Dokumen</span></button>
-            <button type="button" class="att-tile" style="--bg:#F0FDFA;--b:#CCFBF1;--c:#0F766E;" onclick="chatAttach('audio')"><span class="ico">🎵</span><span>Upload Audio</span></button>
-            <button type="button" class="att-tile" style="--bg:#FAF5FF;--b:#F3E8FF;--c:#7E22CE;" onclick="openChatContactShareModal()"><span class="ico">👤</span><span>Kontak</span></button>
-            <button type="button" class="att-tile" style="--bg:#EEF2FF;--b:#E0E7FF;--c:#4338CA;" onclick="attCapture('chat','videonote')"><span class="ico">⭕</span><span>Video Note</span></button>
-            <button type="button" class="att-tile" style="--bg:#FFF1F2;--b:#FECDD3;--c:#BE123C;" onclick="attCapture('chat','voice')"><span class="ico">🎤</span><span>Voice Note</span></button>
-            <button type="button" class="att-tile" style="--bg:#FEFCE8;--b:#FEF08A;--c:#A16207;" onclick="openStickerSheet('chat')"><span class="ico">🙂</span><span>Stiker</span></button>
-          </div>
+          <div id="chat-attach-menu" class="hidden sticky bottom-[52px] bg-bg att-grid cute-menu"><div class="cm-head"><b>Kirim sesuatu yang seru 🎈</b><span>Pilih salah satu. Ketuk <i>+</i> lagi untuk menutup.</span></div><button type="button" class="att-tile" title="Ambil Foto" style="--n:0;--a:#ffa0c0;--b:#ff5c93;--d:#c2185b" onclick="attCapture('chat','photo')"><span class="o"><span>📸</span></span><b>Ambil Foto</b><small>Buka kamera</small></button><button type="button" class="att-tile" title="Upload Foto" style="--n:1;--a:#8ff0c8;--b:#19c3a0;--d:#0b7f68" onclick="chatAttach('image')"><span class="o"><span>🖼️</span></span><b>Upload Foto</b><small>Dari galeri</small></button><button type="button" class="att-tile" title="Rekam Video" style="--n:2;--a:#ffd27a;--b:#ff9a3d;--d:#c25a00" onclick="attCapture('chat','video')"><span class="o"><span>🎬</span></span><b>Rekam Video</b><small>Rekam klip</small></button><button type="button" class="att-tile" title="Upload Video" style="--n:3;--a:#fff08a;--b:#ffc400;--d:#b88700" onclick="chatAttach('video')"><span class="o"><span>🎞️</span></span><b>Upload Video</b><small>Pilih video</small></button><button type="button" class="att-tile" title="Dokumen" style="--n:4;--a:#9fd8ff;--b:#3b8cff;--d:#1e4fb3" onclick="chatAttach('document')"><span class="o"><span>📄</span></span><b>Dokumen</b><small>PDF, Word, Excel</small></button><button type="button" class="att-tile" title="Audio" style="--n:5;--a:#d2b8ff;--b:#8b5cf6;--d:#5b2fc0" onclick="chatAttach('audio')"><span class="o"><span>🎵</span></span><b>Audio</b><small>Musik & suara</small></button><button type="button" class="att-tile" title="Kontak" style="--n:6;--a:#aeb9ff;--b:#5b6cf0;--d:#3340b0" onclick="openChatContactShareModal()"><span class="o"><span>🪪</span></span><b>Kontak</b><small>Bagikan nomor</small></button><button type="button" class="att-tile" title="Lokasi" style="--n:7;--a:#ff9aa8;--b:#f43f5e;--d:#a3122e" onclick="openLocationShare('chat')"><span class="o"><span>📍</span></span><b>Lokasi</b><small>Kirim peta GPS</small></button><button type="button" class="att-tile" title="Video Note" style="--n:8;--a:#f6a8ff;--b:#d946ef;--d:#8e1ba3" onclick="attCapture('chat','videonote')"><span class="o"><span>🔮</span></span><b>Video Note</b><small>Video bulat</small></button><button type="button" class="att-tile" title="Voice Note" style="--n:9;--a:#93f0ff;--b:#06b6d4;--d:#0a7490" onclick="attCapture('chat','voice')"><span class="o"><span>🎙️</span></span><b>Voice Note</b><small>Rekam suara</small></button><button type="button" class="att-tile w" title="Stiker dan Monster" style="--n:10;--a:#fff08a;--b:#ffa94d;--d:#c2750a" onclick="openStickerSheet('chat')"><span class="o"><span>👾</span></span><div><b>Stiker &amp; Monster</b><small>Ekspresi seru instan</small></div></button></div>
 
           <!-- Hidden native file pickers, one per attachment kind -->
           <input type="file" id="chat-file-image" accept="image/*" class="hidden" onchange="handleChatFileSelected(event,'image')"/>
@@ -1611,7 +2372,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
           <input type="file" id="chat-cam-video" accept="video/*" capture="environment" class="hidden" onchange="handleChatFileSelected(event,'video')"/>
 
           <div class="chat-input-bar sticky bottom-0 bg-bg pt-2 pb-2 flex gap-2 items-end">
-            <button onclick="toggleChatAttachMenu()" id="chat-attach-btn" class="flex items-center justify-center rounded-full flex-shrink-0" style="width:38px;height:38px;background:#F3F4F6;margin-bottom:2px;">
+            <button onclick="toggleChatAttachMenu()" id="chat-attach-btn" aria-label="Buka menu lampiran" title="Lampiran" class="flex items-center justify-center rounded-full flex-shrink-0" style="width:38px;height:38px;background:#F3F4F6;margin-bottom:2px;">
               <span class="material-symbols-outlined text-lg">add</span>
             </button>
             <textarea id="chat-input" class="chat-textarea" rows="1" enterkeyhint="enter" placeholder="Tulis pesan..." data-i18n-placeholder="chat_input_placeholder" oninput="autoGrowTextarea(this); updateChatInputMode()" onpaste="onStickerPaste(event,'chat')" onfocus="onChatInputFocus('chat')" onkeydown="handleChatInputKeydown(event)"></textarea>
@@ -1659,17 +2420,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
             </div>
           </div>
 
-          <div id="group-attach-menu" class="hidden sticky bottom-[52px] bg-bg att-grid">
-            <button type="button" class="att-tile" style="--bg:#FFF1F2;--b:#FFE4E6;--c:#E11D48;" onclick="attCapture('group','photo')"><span class="ico">📸</span><span>Ambil Foto</span></button>
-            <button type="button" class="att-tile" style="--bg:#FDF2F8;--b:#FCE7F3;--c:#DB2777;" onclick="groupAttach('image')"><span class="ico">🖼️</span><span>Upload Foto</span></button>
-            <button type="button" class="att-tile" style="--bg:#FFFBEB;--b:#FEF3C7;--c:#B45309;" onclick="attCapture('group','video')"><span class="ico">📹</span><span>Rekam Video</span></button>
-            <button type="button" class="att-tile" style="--bg:#FFF7ED;--b:#FFEDD5;--c:#EA580C;" onclick="groupAttach('video')"><span class="ico">📁</span><span>Upload Video</span></button>
-            <button type="button" class="att-tile" style="--bg:#EFF6FF;--b:#DBEAFE;--c:#2563EB;" onclick="groupAttach('document')"><span class="ico">📄</span><span>Upload Dokumen</span></button>
-            <button type="button" class="att-tile" style="--bg:#F0FDFA;--b:#CCFBF1;--c:#0F766E;" onclick="groupAttach('audio')"><span class="ico">🎵</span><span>Upload Audio</span></button>
-            <button type="button" class="att-tile" style="--bg:#EEF2FF;--b:#E0E7FF;--c:#4338CA;" onclick="attCapture('group','videonote')"><span class="ico">⭕</span><span>Video Note</span></button>
-            <button type="button" class="att-tile" style="--bg:#FFF1F2;--b:#FECDD3;--c:#BE123C;" onclick="attCapture('group','voice')"><span class="ico">🎤</span><span>Voice Note</span></button>
-            <button type="button" class="att-tile" style="--bg:#FEFCE8;--b:#FEF08A;--c:#A16207;" onclick="openStickerSheet('group')"><span class="ico">🙂</span><span>Stiker</span></button>
-          </div>
+          <div id="group-attach-menu" class="hidden sticky bottom-[52px] bg-bg att-grid cute-menu"><div class="cm-head"><b>Kirim sesuatu yang seru 🎈</b><span>Pilih salah satu. Ketuk <i>+</i> lagi untuk menutup.</span></div><button type="button" class="att-tile" title="Ambil Foto" style="--n:0;--a:#ffa0c0;--b:#ff5c93;--d:#c2185b" onclick="attCapture('group','photo')"><span class="o"><span>📸</span></span><b>Ambil Foto</b><small>Buka kamera</small></button><button type="button" class="att-tile" title="Upload Foto" style="--n:1;--a:#8ff0c8;--b:#19c3a0;--d:#0b7f68" onclick="groupAttach('image')"><span class="o"><span>🖼️</span></span><b>Upload Foto</b><small>Dari galeri</small></button><button type="button" class="att-tile" title="Rekam Video" style="--n:2;--a:#ffd27a;--b:#ff9a3d;--d:#c25a00" onclick="attCapture('group','video')"><span class="o"><span>🎬</span></span><b>Rekam Video</b><small>Rekam klip</small></button><button type="button" class="att-tile" title="Upload Video" style="--n:3;--a:#fff08a;--b:#ffc400;--d:#b88700" onclick="groupAttach('video')"><span class="o"><span>🎞️</span></span><b>Upload Video</b><small>Pilih video</small></button><button type="button" class="att-tile" title="Dokumen" style="--n:4;--a:#9fd8ff;--b:#3b8cff;--d:#1e4fb3" onclick="groupAttach('document')"><span class="o"><span>📄</span></span><b>Dokumen</b><small>PDF, Word, Excel</small></button><button type="button" class="att-tile" title="Audio" style="--n:5;--a:#d2b8ff;--b:#8b5cf6;--d:#5b2fc0" onclick="groupAttach('audio')"><span class="o"><span>🎵</span></span><b>Audio</b><small>Musik & suara</small></button><button type="button" class="att-tile" title="Lokasi" style="--n:6;--a:#ff9aa8;--b:#f43f5e;--d:#a3122e" onclick="openLocationShare('group')"><span class="o"><span>📍</span></span><b>Lokasi</b><small>Kirim peta GPS</small></button><button type="button" class="att-tile" title="Video Note" style="--n:7;--a:#f6a8ff;--b:#d946ef;--d:#8e1ba3" onclick="attCapture('group','videonote')"><span class="o"><span>🔮</span></span><b>Video Note</b><small>Video bulat</small></button><button type="button" class="att-tile" title="Voice Note" style="--n:8;--a:#93f0ff;--b:#06b6d4;--d:#0a7490" onclick="attCapture('group','voice')"><span class="o"><span>🎙️</span></span><b>Voice Note</b><small>Rekam suara</small></button><button type="button" class="att-tile w w3" title="Stiker dan Monster" style="--n:9;--a:#fff08a;--b:#ffa94d;--d:#c2750a" onclick="openStickerSheet('group')"><span class="o"><span>👾</span></span><div><b>Stiker &amp; Monster</b><small>Ekspresi seru instan</small></div></button></div>
 
           <input type="file" id="group-file-image" accept="image/*" class="hidden" onchange="handleGroupFileSelected(event,'image')"/>
           <input type="file" id="group-file-video" accept="video/*" class="hidden" onchange="handleGroupFileSelected(event,'video')"/>
@@ -1681,7 +2432,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
           <input type="file" id="group-cam-video" accept="video/*" capture="environment" class="hidden" onchange="handleGroupFileSelected(event,'video')"/>
 
           <div class="chat-input-bar sticky bottom-0 bg-bg pt-2 pb-2 flex gap-2 items-end">
-            <button onclick="toggleGroupAttachMenu()" class="flex items-center justify-center rounded-full flex-shrink-0" style="width:38px;height:38px;background:#F3F4F6;margin-bottom:2px;">
+            <button onclick="toggleGroupAttachMenu()" aria-label="Buka menu lampiran" title="Lampiran" class="flex items-center justify-center rounded-full flex-shrink-0" style="width:38px;height:38px;background:#F3F4F6;margin-bottom:2px;">
               <span class="material-symbols-outlined text-lg">add</span>
             </button>
             <textarea id="group-input" class="chat-textarea" rows="1" enterkeyhint="enter" placeholder="Tulis pesan..." oninput="autoGrowTextarea(this)" onpaste="onStickerPaste(event,'group')" onfocus="onChatInputFocus('group')" onkeydown="handleGroupInputKeydown(event)"></textarea>
@@ -1705,6 +2456,26 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
           <p class="text-xs text-on-surface-muted mb-1">No. HP / Telepon</p>
           <input type="text" id="chat-contact-phone" placeholder="Contoh: 08123456789" class="mb-4"/>
           <button onclick="sendChatContactShare()" class="btn-primary text-sm py-2.5 px-4 w-full">Kirim Kontak</button>
+        </div>
+      </div>
+
+      <!-- Modal Bagikan Lokasi (chat personal & grup). Dikirim sebagai teks berisi link Maps, dirender jadi kartu peta -->
+      <div id="loc-share-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeLocationShare()">
+        <div class="modal">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-black text-lg">Bagikan Lokasi</h3>
+            <button onclick="closeLocationShare()" class="text-on-surface-muted hover:text-on-surface p-1 rounded-full" aria-label="Tutup">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+          <div id="loc-share-map"></div>
+          <p id="loc-share-status" class="text-xs text-on-surface-muted mt-2 mb-3" style="min-height:16px;">Ketuk peta atau geser pin untuk memilih titik.</p>
+          <div class="flex gap-2">
+            <button type="button" onclick="locUseMyLocation()" id="loc-share-gps" class="flex items-center justify-center gap-1.5 rounded-xl text-sm font-bold px-3 py-2.5 flex-1" style="background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;">
+              <span class="material-symbols-outlined" style="font-size:18px;">my_location</span><span>Lokasi Saya</span>
+            </button>
+            <button type="button" onclick="sendSelectedLocation()" id="loc-share-send" class="btn-primary text-sm py-2.5 px-4 flex-1" disabled>Kirim Lokasi</button>
+          </div>
         </div>
       </div>
 
@@ -2471,7 +3242,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
       </button>
     </div>
     <div class="flex gap-3 mb-3">
-      <img id="post-modal-avatar" src="" class="avatar w-10 h-10 mt-0.5"/>
+      <img alt="" id="post-modal-avatar" src="" class="avatar w-10 h-10 mt-0.5"/>
       <textarea id="post-content" rows="4" placeholder="Apa yang ingin kamu bagikan hari ini?" data-i18n-placeholder="post_modal_ph"></textarea>
     </div>
     <p class="text-xs text-on-surface-muted mb-3" style="margin-top:-8px" data-i18n="post_modal_yt_hint">Tempel link YouTube di teks untuk otomatis di-embed sebagai video yang bisa diputar.</p>
@@ -6053,7 +6824,7 @@ async function loadChatList() {
     container.dataset.loaded = '1';
     empty.classList.toggle('hidden', list.length > 0);
     container.innerHTML = list.map(item => {
-      const preview = (item.lastFromMe ? 'Kamu: ' : '') + ((item.lastMessage || '').length > 40 ? item.lastMessage.slice(0, 40) + '…' : (item.lastMessage || 'Belum ada pesan'));
+      const preview = (item.lastFromMe ? 'Kamu: ' : '') + chatPreviewText(item.lastMessage);
       if (item.kind === 'group') {
         return `<div class="chat-list-item" onclick="openGroupThread('${item.id}', '${escHtml(item.name).replace(/'/g,"\\'")}')">
           <div class="avatar w-12 h-12 flex-shrink-0 flex items-center justify-center" style="background:#0077CC;color:#fff;">
@@ -6070,7 +6841,7 @@ async function loadChatList() {
         </div>`;
       }
       return `<div class="chat-list-item" onclick="openChatThread('${item.username}', '${escHtml(item.name).replace(/'/g,"\\'")}', '${escHtml(item.avatarUrl||'').replace(/'/g,"\\'")}')">
-        <img src="${resolveAvatarUrl({ name: item.name, avatarUrl: item.avatarUrl })}" class="avatar w-12 h-12 flex-shrink-0"/>
+        <img alt="" src="${resolveAvatarUrl({ name: item.name, avatarUrl: item.avatarUrl })}" class="avatar w-12 h-12 flex-shrink-0"/>
         <div class="flex-1 min-w-0">
           <div class="flex justify-between items-baseline gap-2">
             <p class="font-bold text-sm truncate">${escHtml(item.name)}</p>
@@ -6231,7 +7002,7 @@ function chatStatusHtml(m) {
 
 // Isi bubble sesuai tipe pesan. Tipe selain 'text' selalu punya fileUrl
 // (kecuali 'contact', yang datanya ada di content sebagai JSON string).
-// Dipanggil lewat onerror="" di <img> bubble chat kalau thumbnail Google
+// Dipanggil lewat onerror="" di <img alt=""> bubble chat kalau thumbnail Google
 // Drive gagal dimuat (jaringan lambat, atau file belum selesai diproses
 // Google). Daripada menampilkan ikon gambar patah selamanya, kita ganti
 // jadi kotak "Ketuk untuk buka gambar" yang mengarah ke halaman Drive-nya,
@@ -6340,6 +7111,7 @@ function chatBubbleContent(m) {
     </div>`;
   }
 
+  { const _loc = locParse(m.content); if (_loc && (m.type || 'text') === 'text') return locCardHtml(_loc); }
   // default: text
   return linkifyContent(m.content);
 }
@@ -6350,7 +7122,7 @@ function renderChatMessages() {
     const isMe = m.fromUsername === currentUser.username;
     const type = m.type || 'text';
     const mediaTypes = ['image', 'video', 'document', 'audio', 'voice', 'contact'];
-    const bubbleClass = (mediaTypes.includes(type) ? ' media' : '') + (isStickerMsg(m) ? ' sticker' : '');
+    const bubbleClass = ((mediaTypes.includes(type) || isLocMsg(m)) ? ' media' : '') + (isStickerMsg(m) ? ' sticker' : '');
     return `<div class="chat-bubble-row ${isMe ? 'me' : 'them'}">
       <div class="chat-bubble-wrap">
         <div class="chat-bubble ${isMe ? 'me' : 'them'}${bubbleClass}">${chatBubbleContent(m)}</div>
@@ -6475,7 +7247,7 @@ function renderGroupMessages() {
     const isMe = m.fromUsername === currentUser.username;
     const type = m.type || 'text';
     const mediaTypes = ['image', 'video', 'document', 'audio', 'voice', 'contact'];
-    const bubbleClass = (mediaTypes.includes(type) ? ' media' : '') + (isStickerMsg(m) ? ' sticker' : '');
+    const bubbleClass = ((mediaTypes.includes(type) || isLocMsg(m)) ? ' media' : '') + (isStickerMsg(m) ? ' sticker' : '');
     return `<div class="chat-bubble-row ${isMe ? 'me' : 'them'}">
       <div class="chat-bubble-wrap">
         ${!isMe ? `<p class="text-[11px] font-bold mb-0.5 px-1" style="color:#0077CC;">${escHtml(m.fromName || m.fromUsername)}</p>` : ''}
@@ -6660,7 +7432,7 @@ function searchNewGroupUsers() {
       const users = (res.users || []).filter(u => !newGroupSelectedMembers.some(s => s.username === u.username));
       results.innerHTML = users.map(u => `
         <div class="chat-list-item" style="cursor:pointer;" onclick="addGroupMemberToSelection('${escHtml(u.username).replace(/'/g,"\\'")}', '${escHtml(u.name).replace(/'/g,"\\'")}')">
-          <img src="${resolveAvatarUrl({ name: u.name, avatarUrl: u.avatarUrl })}" class="avatar w-9 h-9 flex-shrink-0"/>
+          <img alt="" src="${resolveAvatarUrl({ name: u.name, avatarUrl: u.avatarUrl })}" class="avatar w-9 h-9 flex-shrink-0"/>
           <div class="flex-1 min-w-0">
             <p class="font-bold text-sm truncate">${escHtml(u.name)}</p>
             <p class="text-xs text-on-surface-muted truncate">@${escHtml(u.username)}</p>
@@ -6749,7 +7521,7 @@ async function loadGroupMembers() {
       document.getElementById('group-thread-member-count').textContent = res.group.members.length + ' anggota';
       list.innerHTML = res.group.members.map(m => `
         <div class="chat-list-item">
-          <img src="${resolveAvatarUrl({ name: m.name, avatarUrl: m.avatarUrl })}" class="avatar w-9 h-9 flex-shrink-0"/>
+          <img alt="" src="${resolveAvatarUrl({ name: m.name, avatarUrl: m.avatarUrl })}" class="avatar w-9 h-9 flex-shrink-0"/>
           <div class="flex-1 min-w-0">
             <p class="font-bold text-sm truncate">${escHtml(m.name)}${m.username === currentUser.username ? ' (Kamu)' : ''}</p>
             <p class="text-xs text-on-surface-muted truncate">@${escHtml(m.username)}</p>
@@ -6770,7 +7542,7 @@ function searchGroupAddMember() {
       const res = await apiSearchUsers(query);
       results.innerHTML = (res.users || []).map(u => `
         <div class="chat-list-item" style="cursor:pointer;" onclick="addMemberToGroupNow('${escHtml(u.username).replace(/'/g,"\\'")}')">
-          <img src="${resolveAvatarUrl({ name: u.name, avatarUrl: u.avatarUrl })}" class="avatar w-8 h-8 flex-shrink-0"/>
+          <img alt="" src="${resolveAvatarUrl({ name: u.name, avatarUrl: u.avatarUrl })}" class="avatar w-8 h-8 flex-shrink-0"/>
           <div class="flex-1 min-w-0">
             <p class="font-bold text-xs truncate">${escHtml(u.name)}</p>
             <p class="text-[11px] text-on-surface-muted truncate">@${escHtml(u.username)}</p>
@@ -7006,171 +7778,336 @@ let chatRecordedChunks = [];
 let chatRecordStartTime = 0;
 let chatIsRecording = false;
 
-// ======= STIKER =======
-// Stiker = pesan bertipe 'image' dengan nama file berawalan "sticker_" (sama seperti pola "videonote_"),
-// jadi tidak perlu mengubah server. Koleksi stiker disimpan di perangkat (IndexedDB).
-function isStickerMsg(m) { return (m.type || 'text') === 'image' && /^sticker_/i.test(m.fileName || ''); }
-
-let stickerTarget = 'chat';
-let stickerManage = false;
-let stickerPending = null; // File dari paste, menunggu konfirmasi
-const stickerUrlCache = {};
-
-function stickerDb() {
-  return new Promise((resolve, reject) => {
-    if (!window.indexedDB) return reject(new Error('IndexedDB tidak tersedia'));
-    const rq = indexedDB.open('pesaner-stickers', 1);
-    rq.onupgradeneeded = () => rq.result.createObjectStore('stickers', { keyPath: 'id' });
-    rq.onsuccess = () => resolve(rq.result);
-    rq.onerror = () => reject(rq.error);
-  });
-}
-async function stickerAll() {
-  const db = await stickerDb();
-  return new Promise((resolve, reject) => {
-    const rq = db.transaction('stickers').objectStore('stickers').getAll();
-    rq.onsuccess = () => resolve((rq.result || []).sort((a, b) => b.added - a.added));
-    rq.onerror = () => reject(rq.error);
-  });
-}
-async function stickerPut(rec) {
-  const db = await stickerDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('stickers', 'readwrite');
-    tx.objectStore('stickers').put(rec);
-    tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
-  });
-}
-async function stickerDel(id) {
-  const db = await stickerDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('stickers', 'readwrite');
-    tx.objectStore('stickers').delete(id);
-    tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
-  });
-}
-
-// Perkecil gambar statis yang terlalu besar (maks 512px, PNG transparan). GIF/WebP dibiarkan agar animasinya tetap.
-async function stickerNormalize(file) {
-  if (/gif|webp/i.test(file.type) || file.size < 150 * 1024) return file;
-  try {
-    const bmp = await createImageBitmap(file);
-    const max = 512, sc = Math.min(1, max / Math.max(bmp.width, bmp.height));
-    if (sc >= 1) return file;
-    const c = document.createElement('canvas');
-    c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
-    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-    return blob ? new File([blob], file.name.replace(/\.\w+$/, '') + '.png', { type: 'image/png' }) : file;
-  } catch (e) { return file; }
-}
-
-async function stickerSave(file) {
-  const f = await stickerNormalize(file);
-  await stickerPut({ id: 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), blob: f, type: f.type || 'image/png', added: Date.now() });
-}
-
-function openStickerSheet(target) {
-  stickerTarget = target || 'chat';
-  const menu = document.getElementById(stickerTarget + '-attach-menu');
-  if (menu) menu.classList.add('hidden');
-  stickerManage = false;
-  document.getElementById('sticker-sheet').classList.add('open');
-  renderStickerGrid();
-}
-function closeStickerSheet() { document.getElementById('sticker-sheet').classList.remove('open'); }
-function toggleStickerManage() {
-  stickerManage = !stickerManage;
-  document.getElementById('sticker-manage-btn').textContent = stickerManage ? 'Selesai' : 'Kelola';
-  document.getElementById('sticker-grid').classList.toggle('manage', stickerManage);
-}
-
-async function renderStickerGrid() {
-  const grid = document.getElementById('sticker-grid');
-  grid.classList.toggle('manage', stickerManage);
-  let list = [];
-  try { list = await stickerAll(); } catch (e) {
-    grid.innerHTML = '<div class="sticker-empty">Penyimpanan stiker tidak tersedia di browser ini.</div>'; return;
-  }
-  Object.values(stickerUrlCache).forEach(u => URL.revokeObjectURL(u));
-  for (const k in stickerUrlCache) delete stickerUrlCache[k];
-  if (!list.length) {
-    grid.innerHTML = '<div class="sticker-empty">Belum ada stiker.<br>Ketuk <b>+ Tambah</b> lalu pilih gambar stiker dari galeri/penyimpanan HP (PNG, WebP, atau GIF).<br><br>Stiker Bitmoji/WhatsApp: simpan dulu ke galeri (Bagikan → Simpan gambar), lalu tambahkan di sini.</div>';
-    return;
-  }
-  grid.innerHTML = list.map(r => {
-    const u = URL.createObjectURL(r.blob); stickerUrlCache[r.id] = u;
-    return `<div class="sticker-item" onclick="stickerSendSaved('${r.id}')"><img src="${u}" alt="Stiker"/><button class="sdel" onclick="event.stopPropagation();stickerDelete('${r.id}')" aria-label="Hapus">×</button></div>`;
-  }).join('');
-}
-
-async function stickerFilesPicked(ev) {
-  const files = Array.from(ev.target.files || []).filter(f => /^image\//.test(f.type));
-  ev.target.value = '';
-  if (!files.length) return;
-  let ok = 0;
-  for (const f of files) { try { await stickerSave(f); ok++; } catch (e) { console.error(e); } }
-  showToast(ok ? ok + ' stiker ditambahkan' : 'Gagal menyimpan stiker', ok ? 'success' : 'error');
-  renderStickerGrid();
-}
-
-async function stickerDelete(id) {
-  try { await stickerDel(id); } catch (e) {}
-  renderStickerGrid();
-}
-
-function stickerActiveKind() {
-  const g = document.getElementById('group-thread-view');
-  return (g && !g.classList.contains('hidden') && typeof activeGroupId !== 'undefined' && activeGroupId) ? 'group' : 'chat';
-}
-
-async function stickerSendFile(file, kind) {
-  const ext = ((file.type || '').split('/')[1] || 'png').replace('jpeg', 'jpg').replace(/[^a-z0-9]/gi, '');
-  const name = 'sticker_' + Date.now() + '.' + ext;
-  const f = new File([file], name, { type: file.type || 'image/png' });
-  if (f.size > 8 * 1024 * 1024) { showToast('Stiker terlalu besar (maks 8MB)', 'error'); return; }
-  if (kind === 'group') { if (!activeGroupId) return; await uploadThenSendGroupFile(f, 'image', name); }
-  else { if (!activeChatUsername) return; await uploadThenSendChatFile(f, 'image', name, ''); }
-}
-
-async function stickerSendSaved(id) {
-  try {
-    const rec = (await stickerAll()).find(r => r.id === id);
-    if (!rec) return;
-    const kind = stickerTarget || stickerActiveKind();
-    closeStickerSheet();
-    await stickerSendFile(rec.blob, kind);
-  } catch (e) { showToast('Gagal mengirim stiker', 'error'); }
-}
-
-// Tempel gambar (mis. dari keyboard/clipboard) ke kolom teks -> tawarkan kirim sebagai stiker
-function onStickerPaste(e, kind) {
-  const cd = e.clipboardData;
-  if (!cd || !cd.files || !cd.files.length) return;
-  const img = Array.from(cd.files).find(f => /^image\//.test(f.type));
-  if (!img) return;
-  e.preventDefault();
-  stickerTarget = kind;
-  stickerPending = img;
-  document.getElementById('sticker-confirm-img').src = URL.createObjectURL(img);
-  document.getElementById('sticker-confirm').classList.add('open');
-}
-function closeStickerConfirm() {
-  document.getElementById('sticker-confirm').classList.remove('open');
-  stickerPending = null;
-}
-async function stickerConfirmSend() {
-  const f = stickerPending, kind = stickerTarget;
-  closeStickerConfirm();
-  if (f) await stickerSendFile(f, kind);
-}
-async function stickerConfirmSave() {
-  const f = stickerPending;
-  closeStickerConfirm();
-  if (!f) return;
-  try { await stickerSave(f); showToast('Disimpan ke koleksi stiker', 'success'); } catch (e) { showToast('Gagal menyimpan stiker', 'error'); }
-}
-
+// ======= STIKER =======
+
+// Stiker = pesan bertipe 'image' dengan nama file berawalan "sticker_" (sama seperti pola "videonote_"),
+
+// jadi tidak perlu mengubah server. Koleksi stiker disimpan di perangkat (IndexedDB).
+
+function isStickerMsg(m) { return (m.type || 'text') === 'image' && /^sticker_/i.test(m.fileName || ''); }
+
+
+
+let stickerTarget = 'chat';
+
+let stickerManage = false;
+
+let stickerPending = null; // File dari paste, menunggu konfirmasi
+
+const stickerUrlCache = {};
+
+
+
+function stickerDb() {
+
+  return new Promise((resolve, reject) => {
+
+    if (!window.indexedDB) return reject(new Error('IndexedDB tidak tersedia'));
+
+    const rq = indexedDB.open('pesaner-stickers', 1);
+
+    rq.onupgradeneeded = () => rq.result.createObjectStore('stickers', { keyPath: 'id' });
+
+    rq.onsuccess = () => resolve(rq.result);
+
+    rq.onerror = () => reject(rq.error);
+
+  });
+
+}
+
+async function stickerAll() {
+
+  const db = await stickerDb();
+
+  return new Promise((resolve, reject) => {
+
+    const rq = db.transaction('stickers').objectStore('stickers').getAll();
+
+    rq.onsuccess = () => resolve((rq.result || []).sort((a, b) => b.added - a.added));
+
+    rq.onerror = () => reject(rq.error);
+
+  });
+
+}
+
+async function stickerPut(rec) {
+
+  const db = await stickerDb();
+
+  return new Promise((resolve, reject) => {
+
+    const tx = db.transaction('stickers', 'readwrite');
+
+    tx.objectStore('stickers').put(rec);
+
+    tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+
+  });
+
+}
+
+async function stickerDel(id) {
+
+  const db = await stickerDb();
+
+  return new Promise((resolve, reject) => {
+
+    const tx = db.transaction('stickers', 'readwrite');
+
+    tx.objectStore('stickers').delete(id);
+
+    tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+
+  });
+
+}
+
+
+
+// Perkecil gambar statis yang terlalu besar (maks 512px, PNG transparan). GIF/WebP dibiarkan agar animasinya tetap.
+
+async function stickerNormalize(file) {
+
+  if (/gif|webp/i.test(file.type) || file.size < 150 * 1024) return file;
+
+  try {
+
+    const bmp = await createImageBitmap(file);
+
+    const max = 512, sc = Math.min(1, max / Math.max(bmp.width, bmp.height));
+
+    if (sc >= 1) return file;
+
+    const c = document.createElement('canvas');
+
+    c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+
+    return blob ? new File([blob], file.name.replace(/\.\w+$/, '') + '.png', { type: 'image/png' }) : file;
+
+  } catch (e) { return file; }
+
+}
+
+
+
+async function stickerSave(file) {
+
+  const f = await stickerNormalize(file);
+
+  await stickerPut({ id: 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), blob: f, type: f.type || 'image/png', added: Date.now() });
+
+}
+
+
+
+function openStickerSheet(target) {
+
+  stickerTarget = target || 'chat';
+
+  const menu = document.getElementById(stickerTarget + '-attach-menu');
+
+  if (menu) menu.classList.add('hidden');
+
+  stickerManage = false;
+
+  document.getElementById('sticker-sheet').classList.add('open');
+
+  renderStickerGrid();
+
+}
+
+function closeStickerSheet() { document.getElementById('sticker-sheet').classList.remove('open'); }
+
+function toggleStickerManage() {
+
+  stickerManage = !stickerManage;
+
+  document.getElementById('sticker-manage-btn').textContent = stickerManage ? 'Selesai' : 'Kelola';
+
+  document.getElementById('sticker-grid').classList.toggle('manage', stickerManage);
+
+}
+
+
+
+async function renderStickerGrid() {
+
+  const grid = document.getElementById('sticker-grid');
+
+  grid.classList.toggle('manage', stickerManage);
+
+  let list = [];
+
+  try { list = await stickerAll(); } catch (e) {
+
+    grid.innerHTML = '<div class="sticker-empty">Penyimpanan stiker tidak tersedia di browser ini.</div>'; return;
+
+  }
+
+  Object.values(stickerUrlCache).forEach(u => URL.revokeObjectURL(u));
+
+  for (const k in stickerUrlCache) delete stickerUrlCache[k];
+
+  if (!list.length) {
+
+    grid.innerHTML = '<div class="sticker-empty">Belum ada stiker.<br>Ketuk <b>+ Tambah</b> lalu pilih gambar stiker dari galeri/penyimpanan HP (PNG, WebP, atau GIF).<br><br>Stiker Bitmoji/WhatsApp: simpan dulu ke galeri (Bagikan → Simpan gambar), lalu tambahkan di sini.</div>';
+
+    return;
+
+  }
+
+  grid.innerHTML = list.map(r => {
+
+    const u = URL.createObjectURL(r.blob); stickerUrlCache[r.id] = u;
+
+    return `<div class="sticker-item" onclick="stickerSendSaved('${r.id}')"><img src="${u}" alt="Stiker"/><button class="sdel" onclick="event.stopPropagation();stickerDelete('${r.id}')" aria-label="Hapus">×</button></div>`;
+
+  }).join('');
+
+}
+
+
+
+async function stickerFilesPicked(ev) {
+
+  const files = Array.from(ev.target.files || []).filter(f => /^image\//.test(f.type));
+
+  ev.target.value = '';
+
+  if (!files.length) return;
+
+  let ok = 0;
+
+  for (const f of files) { try { await stickerSave(f); ok++; } catch (e) { console.error(e); } }
+
+  showToast(ok ? ok + ' stiker ditambahkan' : 'Gagal menyimpan stiker', ok ? 'success' : 'error');
+
+  renderStickerGrid();
+
+}
+
+
+
+async function stickerDelete(id) {
+
+  try { await stickerDel(id); } catch (e) {}
+
+  renderStickerGrid();
+
+}
+
+
+
+function stickerActiveKind() {
+
+  const g = document.getElementById('group-thread-view');
+
+  return (g && !g.classList.contains('hidden') && typeof activeGroupId !== 'undefined' && activeGroupId) ? 'group' : 'chat';
+
+}
+
+
+
+async function stickerSendFile(file, kind) {
+
+  const ext = ((file.type || '').split('/')[1] || 'png').replace('jpeg', 'jpg').replace(/[^a-z0-9]/gi, '');
+
+  const name = 'sticker_' + Date.now() + '.' + ext;
+
+  const f = new File([file], name, { type: file.type || 'image/png' });
+
+  if (f.size > 8 * 1024 * 1024) { showToast('Stiker terlalu besar (maks 8MB)', 'error'); return; }
+
+  if (kind === 'group') { if (!activeGroupId) return; await uploadThenSendGroupFile(f, 'image', name); }
+
+  else { if (!activeChatUsername) return; await uploadThenSendChatFile(f, 'image', name, ''); }
+
+}
+
+
+
+async function stickerSendSaved(id) {
+
+  try {
+
+    const rec = (await stickerAll()).find(r => r.id === id);
+
+    if (!rec) return;
+
+    const kind = stickerTarget || stickerActiveKind();
+
+    closeStickerSheet();
+
+    await stickerSendFile(rec.blob, kind);
+
+  } catch (e) { showToast('Gagal mengirim stiker', 'error'); }
+
+}
+
+
+
+// Tempel gambar (mis. dari keyboard/clipboard) ke kolom teks -> tawarkan kirim sebagai stiker
+
+function onStickerPaste(e, kind) {
+
+  const cd = e.clipboardData;
+
+  if (!cd || !cd.files || !cd.files.length) return;
+
+  const img = Array.from(cd.files).find(f => /^image\//.test(f.type));
+
+  if (!img) return;
+
+  e.preventDefault();
+
+  stickerTarget = kind;
+
+  stickerPending = img;
+
+  document.getElementById('sticker-confirm-img').src = URL.createObjectURL(img);
+
+  document.getElementById('sticker-confirm').classList.add('open');
+
+}
+
+function closeStickerConfirm() {
+
+  document.getElementById('sticker-confirm').classList.remove('open');
+
+  stickerPending = null;
+
+}
+
+async function stickerConfirmSend() {
+
+  const f = stickerPending, kind = stickerTarget;
+
+  closeStickerConfirm();
+
+  if (f) await stickerSendFile(f, kind);
+
+}
+
+async function stickerConfirmSave() {
+
+  const f = stickerPending;
+
+  closeStickerConfirm();
+
+  if (!f) return;
+
+  try { await stickerSave(f); showToast('Disimpan ke koleksi stiker', 'success'); } catch (e) { showToast('Gagal menyimpan stiker', 'error'); }
+
+}
+
+
+
 // ======= Chat UX: auto-grow textarea, keyboard-aware layout, tombol scroll-bawah =======
 const CHAT_ENTER_SENDS = false; // true = di desktop Enter mengirim (Shift+Enter baris baru); di HP Enter selalu baris baru
 function CHAT_IS_TOUCH() { return window.matchMedia && window.matchMedia('(pointer: coarse)').matches; }
@@ -7902,7 +8839,7 @@ async function searchP2pRecipients(query) {
     box.innerHTML = users.map(u => `
       <div onmousedown="event.preventDefault(); selectP2pRecipient('${escHtml(u.username).replace(/'/g,"\\'")}', '${escHtml(u.name).replace(/'/g,"\\'")}')"
         class="flex items-center gap-2 p-2 cursor-pointer" style="border-bottom:1px solid #F3F4F6;" onmouseover="this.style.background='#F9FAFB'" onmouseout="this.style.background=''">
-        <img src="${resolveAvatarUrl({ name: u.name, avatarUrl: u.avatarUrl })}" class="avatar w-8 h-8 flex-shrink-0"/>
+        <img alt="" src="${resolveAvatarUrl({ name: u.name, avatarUrl: u.avatarUrl })}" class="avatar w-8 h-8 flex-shrink-0"/>
         <div class="min-w-0">
           <p class="font-bold text-xs truncate">${escHtml(u.name)}</p>
           <p class="text-[11px] text-on-surface-muted truncate">@${escHtml(u.username)}</p>
@@ -8076,7 +9013,7 @@ function renderP2pBubble(m) {
   } else if (m.type === 'IMAGE' && (m.webUrl || m.localFilePath)) {
     const imgSrc = m.webUrl || ('file://' + m.localFilePath); // webUrl works reliably; file:// kept only as last-resort fallback
     body = `
-      <img src="${imgSrc}" class="rounded-lg mb-1" style="max-width:200px;max-height:200px;object-fit:cover;cursor:pointer;" onclick="openP2pReceivedFile('${(m.localFilePath||'').replace(/'/g,"\\'")}','${(m.mimeType||'image/*')}')" onerror="this.style.display='none';"/>
+      <img alt="" src="${imgSrc}" class="rounded-lg mb-1" style="max-width:200px;max-height:200px;object-fit:cover;cursor:pointer;" onclick="openP2pReceivedFile('${(m.localFilePath||'').replace(/'/g,"\\'")}','${(m.mimeType||'image/*')}')" onerror="this.style.display='none';"/>
       ${m.text ? `<p class="text-sm">${escapeHtml(m.text)}</p>` : ''}`;
   } else {
     // VIDEO / AUDIO / VOICE_NOTE / DOCUMENT (or file still transferring, no localFilePath yet)
@@ -8347,7 +9284,7 @@ function searchNewChatUsers() {
       empty.classList.toggle('hidden', users.length > 0);
       results.innerHTML = users.map(u => `
         <div class="chat-list-item" onclick="startChatWithUser('${u.username}', '${escHtml(u.name).replace(/'/g,"\\'")}', '${escHtml(u.avatarUrl||'').replace(/'/g,"\\'")}')">
-          <img src="${resolveAvatarUrl({ name: u.name, avatarUrl: u.avatarUrl })}" class="avatar w-10 h-10 flex-shrink-0"/>
+          <img alt="" src="${resolveAvatarUrl({ name: u.name, avatarUrl: u.avatarUrl })}" class="avatar w-10 h-10 flex-shrink-0"/>
           <div class="flex-1 min-w-0">
             <p class="font-bold text-sm truncate">${escHtml(u.name)}</p>
             <p class="text-xs text-on-surface-muted truncate">@${escHtml(u.username)}</p>
@@ -8896,7 +9833,7 @@ function renderMoodGrid() {
       class="flex flex-col items-center gap-1 p-2 rounded-xl border-2 border-transparent transition-all hover:border-primary hover:bg-primary-light"
       style="cursor:pointer;">
       <div style="width:72px;height:72px;border-radius:12px;background:${meta.bg};overflow:hidden;display:flex;align-items:flex-end;justify-content:center;">
-        <img src="${PINER_IMAGES[mood]}" style="width:100%;height:100%;object-fit:contain;object-position:bottom center;" />
+        <img alt="" src="${PINER_IMAGES[mood]}" style="width:100%;height:100%;object-fit:contain;object-position:bottom center;" />
       </div>
       <span style="font-size:11px;font-weight:700;text-align:center;line-height:1.2;">${meta.emoji} ${moodLabel(mood)}</span>
     </button>`;
@@ -12126,7 +13063,7 @@ function pnHS(){
       var r=await apiSearchUsers(q);
       if(inp.value.trim()!==q)return;
       pnHSu=r.users||[];
-      dd.innerHTML=pnHSu.length?pnHSu.map(function(u,i){return '<div class="chat-list-item" onmousedown="pnHSgo('+i+')"><img src="'+resolveAvatarUrl({name:u.name,avatarUrl:u.avatarUrl})+'" class="avatar w-10 h-10 flex-shrink-0"/><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">'+escHtml(u.name)+'</p><p class="text-xs truncate" style="opacity:.75">@'+escHtml(u.username)+'</p></div></div>'}).join(''):'<p class="pn-hs-h">'+t('chat_no_user_found')+'</p>';
+      dd.innerHTML=pnHSu.length?pnHSu.map(function(u,i){return '<div class="chat-list-item" onmousedown="pnHSgo('+i+')"><img alt="" src="'+resolveAvatarUrl({name:u.name,avatarUrl:u.avatarUrl})+'" class="avatar w-10 h-10 flex-shrink-0"/><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">'+escHtml(u.name)+'</p><p class="text-xs truncate" style="opacity:.75">@'+escHtml(u.username)+'</p></div></div>'}).join(''):'<p class="pn-hs-h">'+t('chat_no_user_found')+'</p>';
     }catch(e){showToast(t('toast_search_user_fail'),'error');pnHSclose()}
   },300);
 }
@@ -12231,5 +13168,348 @@ html.mapp-open{overflow:hidden}
 </script>
 <!-- =================== /SKILL APLIKASI MONSTER =================== -->
 
+<script id="loc-share-js">
+/* ======= BAGIKAN LOKASI (gaya WhatsApp) =======
+   Format pesan (tipe 'text', jadi backend tidak perlu diubah):
+     📍 Lokasi\nhttps://maps.google.com/?q=LAT,LNG
+   Klien baru merender pola ini jadi kartu peta; klien lama / notifikasi
+   tetap melihat teks + link yang bisa diklik. */
+const LOC_RE = /^📍[^\n]*\n?\s*https:\/\/maps\.google\.com\/\?q=(-?\d{1,3}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)\s*$/;
+function locParse(content) {
+  if (typeof content !== 'string' || content.length > 200 || content.charCodeAt(0) !== 0xD83D) return null;
+  const m = content.match(LOC_RE);
+  if (!m) return null;
+  const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+  if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat, lng };
+}
+function isLocMsg(m) { return (m.type || 'text') === 'text' && !!locParse(m.content); }
+function locBuild(lat, lng) { return '📍 Lokasi\nhttps://maps.google.com/?q=' + lat.toFixed(6) + ',' + lng.toFixed(6); }
+function chatPreviewText(txt) {
+  txt = txt || '';
+  if (locParse(txt)) return '📍 Lokasi';
+  return txt.length > 40 ? txt.slice(0, 40) + '…' : (txt || 'Belum ada pesan');
+}
+
+// Peta mini statis dari tile OpenStreetMap (ringan, tanpa membuat instance Leaflet per bubble)
+function locCardHtml(loc) {
+  const z = 16, n = Math.pow(2, z), W = 260, H = 132;
+  const latR = loc.lat * Math.PI / 180;
+  const px = (loc.lng + 180) / 360 * n * 256;
+  const py = (1 - Math.log(Math.tan(latR) + 1 / Math.cos(latR)) / Math.PI) / 2 * n * 256;
+  const tx0 = Math.floor((px - W / 2) / 256), tx1 = Math.floor((px + W / 2) / 256);
+  const ty0 = Math.floor((py - H / 2) / 256), ty1 = Math.floor((py + H / 2) / 256);
+  let tiles = '';
+  for (let ty = ty0; ty <= ty1; ty++) {
+    if (ty < 0 || ty >= n) continue;
+    for (let tx = tx0; tx <= tx1; tx++) {
+      const wx = ((tx % n) + n) % n;
+      tiles += `<img src="https://tile.openstreetmap.org/${z}/${wx}/${ty}.png" alt="" loading="lazy" draggable="false" style="left:${(tx * 256 - px).toFixed(1)}px;top:${(ty * 256 - py).toFixed(1)}px">`;
+    }
+  }
+  const href = `https://maps.google.com/?q=${loc.lat},${loc.lng}`;
+  return `<a class="loc-card" href="${href}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">
+    <div class="loc-map"><div class="loc-tiles">${tiles}</div>
+      <span class="material-symbols-outlined loc-pin">location_on</span>
+      <span class="loc-attr">© OpenStreetMap</span></div>
+    <div class="loc-info">
+      <div class="loc-title"><span class="material-symbols-outlined" style="font-size:15px;color:#EF4444;font-variation-settings:'FILL' 1">location_on</span>Lokasi</div>
+      <div class="loc-coord">${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}</div>
+      <div class="loc-open">Buka di Maps ›</div>
+    </div></a>`;
+}
+
+// ---- Modal pilih lokasi ----
+const LOC = { ctx: 'chat', map: null, marker: null, accCircle: null, lat: null, lng: null, busy: false };
+
+function locSetStatus(txt, isErr) {
+  const el = document.getElementById('loc-share-status');
+  if (!el) return;
+  el.textContent = txt;
+  el.style.color = isErr ? '#DC2626' : '';
+}
+function locSetPoint(lat, lng, accuracy, pan) {
+  LOC.lat = lat; LOC.lng = lng;
+  if (!LOC.marker) {
+    LOC.marker = L.marker([lat, lng], {
+      draggable: true,
+      icon: L.divIcon({ className: 'loc-pin-icon', html: '<span class="material-symbols-outlined">location_on</span>', iconSize: [42, 42], iconAnchor: [21, 38] })
+    }).addTo(LOC.map);
+    LOC.marker.on('dragend', () => { const p = LOC.marker.getLatLng(); locSetPoint(p.lat, p.lng, null, false); });
+  } else {
+    LOC.marker.setLatLng([lat, lng]);
+  }
+  if (LOC.accCircle) { LOC.map.removeLayer(LOC.accCircle); LOC.accCircle = null; }
+  if (accuracy && accuracy > 0) {
+    LOC.accCircle = L.circle([lat, lng], { radius: accuracy, color: '#2563EB', weight: 1, fillOpacity: 0.12 }).addTo(LOC.map);
+  }
+  if (pan) LOC.map.setView([lat, lng], Math.max(LOC.map.getZoom(), 16));
+  locSetStatus(`${lat.toFixed(5)}, ${lng.toFixed(5)}` + (accuracy ? ` · akurasi ±${Math.round(accuracy)} m` : ''));
+  document.getElementById('loc-share-send').disabled = false;
+}
+
+function openLocationShare(ctx) {
+  if (ctx === 'group') {
+    if (!activeGroupId) return;
+    document.getElementById('group-attach-menu').classList.add('hidden');
+  } else {
+    if (!activeChatUsername) return;
+    document.getElementById('chat-attach-menu').classList.add('hidden');
+  }
+  if (!window.L) { showToast('Peta belum termuat. Periksa koneksi internet lalu coba lagi.', 'error'); return; }
+  LOC.ctx = ctx;
+  LOC.lat = LOC.lng = null;
+  document.getElementById('loc-share-send').disabled = true;
+  document.getElementById('loc-share-modal').classList.remove('hidden');
+  locSetStatus('Ketuk peta atau geser pin untuk memilih titik.');
+
+  setTimeout(() => {
+    if (!LOC.map) {
+      LOC.map = L.map('loc-share-map', { zoomControl: true, attributionControl: true }).setView([-6.2088, 106.8456], 12);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(LOC.map);
+      LOC.map.on('click', (e) => locSetPoint(e.latlng.lat, e.latlng.lng, null, false));
+    }
+    if (LOC.marker) { LOC.map.removeLayer(LOC.marker); LOC.marker = null; }
+    if (LOC.accCircle) { LOC.map.removeLayer(LOC.accCircle); LOC.accCircle = null; }
+    LOC.map.invalidateSize();
+    locUseMyLocation();
+  }, 60);
+}
+function closeLocationShare() {
+  document.getElementById('loc-share-modal').classList.add('hidden');
+}
+
+function locUseMyLocation() {
+  if (!navigator.geolocation) { locSetStatus('Perangkat tidak mendukung GPS. Pilih titik secara manual di peta.', true); return; }
+  locSetStatus('Mencari lokasi GPS…');
+  navigator.geolocation.getCurrentPosition(
+    (pos) => locSetPoint(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, true),
+    (err) => {
+      const msg = err && err.code === 1
+        ? 'Izin lokasi ditolak. Aktifkan izin lokasi, atau pilih titik manual di peta.'
+        : 'Lokasi GPS tidak ditemukan. Pilih titik manual di peta.';
+      locSetStatus(msg, true);
+    },
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 }
+  );
+}
+
+async function sendSelectedLocation() {
+  if (LOC.busy || LOC.lat == null) return;
+  LOC.busy = true;
+  const content = locBuild(LOC.lat, LOC.lng);
+  const ctx = LOC.ctx;
+  closeLocationShare();
+  const tempId = 'temp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+  try {
+    if (ctx === 'group') {
+      if (!activeGroupId) return;
+      const tempMsg = { id: tempId, groupId: activeGroupId, fromUsername: currentUser.username, fromName: currentUser.name, content, createdAt: new Date().toISOString(), status: 'pending' };
+      groupMessages.push(tempMsg);
+      renderGroupMessages(); scrollGroupToBottom();
+      try {
+        const res = await apiCall('sendGroupMessage', { groupId: activeGroupId, fromUsername: currentUser.username, content });
+        if (res.success) { tempMsg.id = res.messageId; tempMsg.createdAt = res.createdAt; tempMsg.status = 'sent'; }
+        else { tempMsg.status = 'failed'; showToast(translateServerMsg(res.message) || t('toast_send_fail'), 'error'); }
+      } catch (e) { tempMsg.status = 'failed'; showToast(t('toast_send_fail'), 'error'); }
+      renderGroupMessages(); scrollGroupToBottom();
+    } else {
+      if (!activeChatUsername) return;
+      const tempMsg = { id: tempId, fromUsername: currentUser.username, toUsername: activeChatUsername, content, createdAt: new Date().toISOString(), read: false, status: 'pending' };
+      chatMessages.push(tempMsg);
+      renderChatMessages(); scrollChatToBottom();
+      try {
+        const res = await apiCall('sendMessage', { fromUsername: currentUser.username, toUsername: activeChatUsername, content });
+        if (res.success) { tempMsg.id = res.messageId; tempMsg.createdAt = res.createdAt; tempMsg.status = 'sent'; }
+        else { tempMsg.status = 'failed'; showToast(translateServerMsg(res.message) || t('toast_send_fail'), 'error'); }
+      } catch (e) { tempMsg.status = 'failed'; showToast(t('toast_send_fail'), 'error'); }
+      renderChatMessages(); scrollChatToBottom();
+    }
+  } finally { LOC.busy = false; }
+}
+</script>
+<script id="newbie-ux-engine">
+(function () {
+  const STEPS = [
+    {
+      icon: "🫧",
+      badge: "Langkah 1 dari 5 • Beranda Sosial",
+      title: "Selamat Datang di Pesaner!",
+      desc: "Di Beranda, kamu bisa berbagi cerita, foto momen seru, memberi reaksi suka, dan menyapa teman dengan tampilan 3D yang lembut & ringan."
+    },
+    {
+      icon: "💌",
+      badge: "Langkah 2 dari 5 • Chat & Stiker",
+      title: "Obrolan Instan, Stiker & Peta",
+      desc: "Kirim pesan cepat, buat stiker lucu dari galerimu, rekam suara/video bulat, atau bagikan lokasi peta langsung di dalam ruang obrolan."
+    },
+    {
+      icon: "🎙️",
+      badge: "Langkah 3 dari 5 • Jurnal Harian",
+      title: "Curhat Pakai Suara & Cetak PDF",
+      desc: "Malas mengetik? Cukup tekan tombol mikrofon di tab Jurnal untuk mengubah suaramu menjadi tulisan otomatis, pilih mood harian, lalu ekspor jadi PDF estetik!"
+    },
+    {
+      icon: "🧁",
+      badge: "Langkah 4 dari 5 • Dompet Pintar",
+      title: "Catat Keuangan Tanpa Ribet",
+      desc: "Pantau pemasukan, pengeluaran, dan target tabunganmu lewat grafik donat ceria dan tombol catat cepat yang mudah dipahami pemula."
+    },
+    {
+      icon: "👾",
+      badge: "Langkah 5 dari 5 • Monster 3D Hub",
+      title: "Koleksi & Rawat Monster 3D-mu",
+      desc: "Buka tab Profil → Monster Hub untuk mendandani avatar monster 3D lucumu, mengumpulkan koin harian, dan membagikan kartu ID holografik!"
+    }
+  ];
+
+  let currentStep = 0;
+
+  // 1. Terapkan preferensi tema (Default: Fresh Pastel Day)
+  function applyTheme(mode) {
+    const isDark = mode === "dark";
+    document.documentElement.classList.toggle("cute-dark", isDark);
+    localStorage.setItem("pesaner_cute_theme", isDark ? "dark" : "light");
+    const themeBtn = document.getElementById("cute-theme-toggle-btn");
+    if (themeBtn) {
+      themeBtn.innerHTML = isDark ? "🌸 <span>Mode Cerah</span>" : "🌙 <span>Mode Berry</span>";
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", isDark ? "#1E153B" : "#FF6CAB");
+    }
+    if (window.Chart) {
+      Chart.defaults.color = isDark ? "#E2D9F3" : "#4C4675";
+      Chart.defaults.borderColor = isDark ? "rgba(255,255,255,0.14)" : "rgba(139,92,246,0.14)";
+    }
+  }
+
+  // 2. Bangun UI Panduan Pemula & Floating Helper Dock
+  function mountNewbieUX() {
+    if (document.getElementById("cute-helper-dock")) return;
+
+    const dock = document.createElement("div");
+    dock.id = "cute-helper-dock";
+    dock.setAttribute("aria-label", "Bantuan Cepat & Pengaturan Tampilan");
+    dock.innerHTML = `
+      <button type="button" id="cute-theme-toggle-btn" class="cute-pill-fab" title="Ganti nuansa warna cerah atau gelap">
+        🌙 <span>Mode Berry</span>
+      </button>
+      <button type="button" id="cute-guide-open-btn" class="cute-pill-fab" title="Buka panduan penggunaan untuk pemula">
+        ✨ <span>Panduan</span>
+      </button>
+    `;
+    document.body.appendChild(dock);
+
+    const overlay = document.createElement("div");
+    overlay.id = "newbie-tour-overlay";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-labelledby", "newbie-tour-title");
+    overlay.innerHTML = `
+      <div class="newbie-card">
+        <div id="newbie-tour-icon" class="newbie-mascot-badge">🫧</div>
+        <span id="newbie-tour-badge" style="display:inline-block;padding:4px 12px;border-radius:999px;background:#FCE7F3;color:#BE185D;font-size:11px;font-weight:800;margin-bottom:8px;"></span>
+        <h3 id="newbie-tour-title" style="font-family:'Fredoka',sans-serif;font-size:21px;font-weight:700;margin:0 0 8px;color:#1E1B4B;"></h3>
+        <p id="newbie-tour-desc" style="font-size:13.5px;line-height:1.55;color:#4C4675;margin:0;"></p>
+        <div id="newbie-tour-dots" class="newbie-dots"></div>
+        <div style="display:flex;gap:10px;justify-content:center;">
+          <button type="button" id="newbie-tour-skip" class="btn-outline" style="flex:1;padding:10px 14px;font-size:13px;font-weight:700;color:#4C4675!important;background:#F3E8FF!important;border-color:#DDD6FE!important;">
+            Lewati
+          </button>
+          <button type="button" id="newbie-tour-next" class="btn-primary" style="flex:1.4;padding:10px 16px;font-size:13.5px;">
+            Lanjut ✨
+          </button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    const renderStep = () => {
+      const s = STEPS[currentStep];
+      document.getElementById("newbie-tour-icon").textContent = s.icon;
+      document.getElementById("newbie-tour-badge").textContent = s.badge;
+      document.getElementById("newbie-tour-title").textContent = s.title;
+      document.getElementById("newbie-tour-desc").textContent = s.desc;
+      document.getElementById("newbie-tour-next").textContent =
+        currentStep === STEPS.length - 1 ? "Mulai Jelajahi! 🚀" : "Lanjut ✨";
+      document.getElementById("newbie-tour-dots").innerHTML = STEPS.map(
+        (_, i) => `<span class="${i === currentStep ? "on" : ""}"></span>`
+      ).join("");
+    };
+
+    const openTour = (idx = 0) => {
+      currentStep = idx;
+      renderStep();
+      overlay.classList.add("open");
+    };
+
+    const closeTour = () => {
+      overlay.classList.remove("open");
+      localStorage.setItem("pesaner_newbie_tour_done", "1");
+    };
+
+    document.getElementById("cute-guide-open-btn").addEventListener("click", () => openTour(0));
+    document.getElementById("cute-theme-toggle-btn").addEventListener("click", () => {
+      const next = document.documentElement.classList.contains("cute-dark") ? "light" : "dark";
+      applyTheme(next);
+    });
+    document.getElementById("newbie-tour-skip").addEventListener("click", closeTour);
+    document.getElementById("newbie-tour-next").addEventListener("click", () => {
+      if (currentStep < STEPS.length - 1) {
+        currentStep++;
+        renderStep();
+      } else {
+        closeTour();
+      }
+    });
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) closeTour();
+    });
+
+    // Jalankan tema tersimpan
+    applyTheme(localStorage.getItem("pesaner_cute_theme") || "light");
+
+    // Buka tur otomatis khusus pengguna baru saat sudah masuk ke #app-main
+    if (!localStorage.getItem("pesaner_newbie_tour_done")) {
+      const checkLogin = setInterval(() => {
+        const mainEl = document.getElementById("app-main");
+        if (mainEl && getComputedStyle(mainEl).display !== "none") {
+          clearInterval(checkLogin);
+          setTimeout(() => openTour(0), 700);
+        }
+      }, 600);
+    }
+  }
+
+  // 3. Animasi Jelly Bounce saat klik tombol & kartu
+  document.addEventListener("pointerdown", (e) => {
+    const target = e.target.closest(".btn-primary, .btn-outline, .action-btn, .nav-link, .cute-pill-fab");
+    if (!target) return;
+    target.style.animation = "none";
+    void target.offsetWidth;
+    target.style.animation = "jellyBounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)";
+  }, { passive: true });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountNewbieUX);
+  } else {
+    mountNewbieUX();
+  }
+})();
+</script>
+<script id="cute-ui-js">
+(function(){
+var M=[['chat-attach-menu','chat-attach-btn'],['group-attach-menu',null]];
+function closeAll(){M.forEach(function(x){var e=document.getElementById(x[0]);if(e&&!e.classList.contains('hidden'))e.classList.add('hidden')})}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeAll()});
+document.addEventListener('click',function(e){
+  if(e.target.closest('.cute-menu:not(.hidden) .att-tile')&&navigator.vibrate)navigator.vibrate(12);
+  if(e.target.closest('.cute-menu,[onclick*="AttachMenu"]'))return;
+  closeAll();
+});
+})();
+</script>
+<noscript><div style="position:relative;z-index:9999;padding:20px;max-width:560px;margin:auto;font-family:sans-serif"><h2>Pesaner butuh JavaScript</h2><p>Pesaner adalah aplikasi chat lucu, jurnal suara, dan dompet pintar bergaya 3D. Aktifkan JavaScript di peramban Anda untuk memakainya.</p></div></noscript>
 </body>
 </html>
