@@ -832,6 +832,24 @@
       transform: translateX(4px);
     }
 
+    .agent-name-link {
+      background: none;
+      border: none;
+      padding: 0;
+      margin: 0;
+      font: inherit;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: color 0.18s ease;
+    }
+
+    .agent-name-link:hover {
+      color: var(--primary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
     .badge-tag {
       display: inline-flex;
       align-items: center;
@@ -936,6 +954,7 @@
     .dot-read { width: 6px; height: 6px; border-radius: 50%; background: #1DD1A1; }
     .dot-rem { width: 6px; height: 6px; border-radius: 50%; background: #FF9F43; }
     .dot-note { width: 6px; height: 6px; border-radius: 50%; background: #FF6B9D; }
+    .dot-input { width: 6px; height: 6px; border-radius: 50%; background: #00CEC9; }
 
     /* ==========================================================================
        7. MODALS, TOASTS & PRINT STYLESHEET
@@ -1196,6 +1215,53 @@
         <div class="tk-wrap" id="agentTicker" role="marquee" aria-label="Daftar agen dengan kenaikan capaian"><div class="tk-track" id="agentTickerTrack"></div></div>
       </div>
 
+      <!-- Rekapitulasi Mingguan (Rabu ke Rabu) -->
+      <div class="clay-card" id="weeklyRecapCard" style="margin-bottom:22px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div>
+            <h3 style="font-size:1.18rem;">📅 Rekapitulasi Mingguan (Rabu – Rabu)</h3>
+            <div id="weeklyPeriodLabel" style="font-size:0.8rem; color:var(--text-secondary); font-weight:700; margin-top:2px;">-</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="btn btn-ghost btn-sm" id="btnWeekPrev">◀ Minggu Lalu</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnWeekCurrent">Minggu Berjalan</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnWeekNext">Minggu Depan ▶</button>
+            <button type="button" class="btn btn-wa btn-sm" id="btnShareWeeklyWA">📲 WA</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnExportWeeklyCSV">📥 CSV</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnPrintWeeklyPDF">🖨️ PDF</button>
+          </div>
+        </div>
+
+        <!-- Ringkasan Angka Mingguan -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-bottom:14px;">
+          <div class="clay-card-sm">
+            <div style="font-size:0.74rem; color:var(--text-muted); font-weight:700;">Total Kenaikan KK</div>
+            <div id="wkTotalGain" class="font-display" style="font-size:1.45rem; font-weight:700; color:var(--accent-green);">+0 KK</div>
+          </div>
+          <div class="clay-card-sm">
+            <div style="font-size:0.74rem; color:var(--text-muted); font-weight:700;">Agen Mengalami Kenaikan</div>
+            <div id="wkActiveAgents" class="font-display" style="font-size:1.45rem; font-weight:700; color:var(--primary);">0 Agen</div>
+          </div>
+          <div class="clay-card-sm">
+            <div style="font-size:0.74rem; color:var(--text-muted); font-weight:700;">Kelurahan Teraktif</div>
+            <div id="wkTopKel" class="font-display" style="font-size:1.15rem; font-weight:700; color:var(--text-primary);">-</div>
+          </div>
+        </div>
+
+        <!-- Rincian 5 Kelurahan & Top Agen Mingguan -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px;">
+          <div class="clay-card-sm">
+            <div style="font-weight:800; font-size:0.86rem; margin-bottom:8px;">📍 Kenaikan per Kelurahan</div>
+            <div id="wkKelList" style="display:flex; flex-direction:column; gap:6px; font-size:0.83rem;"></div>
+          </div>
+          <div class="clay-card-sm">
+            <div id="wkTopAgentTitle" style="font-weight:800; font-size:0.86rem; margin-bottom:8px;">🚀 Top 5 Agen Minggu Ini</div>
+            <div id="wkTopAgentList" style="display:flex; flex-direction:column; gap:6px; font-size:0.83rem;"></div>
+            <button type="button" id="btnToggleWeeklyAll" class="btn btn-ghost btn-sm hidden" style="width:100%; margin-top:10px;">📋 Lihat Data Seluruhnya</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Input Form & Leaderboard -->
       <div class="two-col-main">
         <!-- Form Pendataan Agen -->
@@ -1429,7 +1495,7 @@
           <div id="calDaysGrid" class="cal-days"></div>
 
           <div style="display:flex; gap:14px; flex-wrap:wrap; margin-top:16px; font-size:0.78rem; font-weight:700; color:var(--text-secondary);">
-            
+            <span><i class="dot-input" style="display:inline-block;"></i> Input Capaian Agen</span>
             <span><i class="dot-rem" style="display:inline-block;"></i> Reminder Jadwal</span>
             <span><i class="dot-note" style="display:inline-block;"></i> Catatan Lapangan</span>
           </div>
@@ -1447,6 +1513,28 @@
 
           <div id="calEventList" class="agent-list"></div>
         </div>
+      </div>
+
+      <!-- Daftar Agen yang Menginput Capaian pada Tanggal Terpilih -->
+      <div class="clay-card" style="margin-top:20px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="badge-tag" id="calAgentDateBadge">-</span>
+              <span class="badge-tag" id="calAgentCountBadge" style="background:rgba(0,206,201,0.16); color:var(--secondary);">0 Agen</span>
+            </div>
+            <h3 style="font-size:1.18rem; margin-top:4px;">👥 Daftar Agen Penginput Capaian</h3>
+          </div>
+          <select id="calAgentFilterKel" class="form-control" style="max-width:220px; padding:8px 12px; font-size:0.84rem;">
+            <option value="ALL">Semua Kelurahan (5 Wilayah)</option>
+            <option value="Jatisampurna">Kelurahan Jatisampurna</option>
+            <option value="Jatirangga">Kelurahan Jatirangga</option>
+            <option value="Jatikarya">Kelurahan Jatikarya</option>
+            <option value="Jatiraden">Kelurahan Jatiraden</option>
+            <option value="Jatiranggon">Kelurahan Jatiranggon</option>
+          </select>
+        </div>
+        <div id="calAgentList" class="agent-list"></div>
       </div>
     </section>
 
@@ -1662,6 +1750,26 @@
         <button type="button" class="btn btn-primary btn-sm" id="btnCopyRss">📋 Salin XML</button>
         <button type="button" class="btn btn-secondary btn-sm" id="btnDownloadRss">⬇️ Download feed.xml</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 5b. Agent History Modal -->
+  <div id="agentHistoryModal" class="modal-backdrop" role="dialog" aria-modal="true" onclick="if(event.target===this) closeModal('agentHistoryModal')">
+    <div class="modal-box" style="max-width:580px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px;">
+        <div>
+          <h3 id="historyModalTitle" style="font-size:1.25rem;">📈 Riwayat Capaian Agen</h3>
+          <div id="historyModalMeta" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;"></div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('agentHistoryModal')">✕</button>
+      </div>
+
+      <div id="historyModalSummary" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin-bottom:14px;"></div>
+
+      <div style="font-size:0.76rem; color:var(--text-muted); font-weight:700; margin-bottom:8px;">
+        Urutan dari input terbaru ke terlama · klik 📸 untuk melihat eviden
+      </div>
+      <div id="historyModalList" class="agent-list" style="max-height:52vh; overflow-y:auto; padding-right:2px;"></div>
     </div>
   </div>
 
@@ -2234,9 +2342,9 @@
       calendarEvents: [],
       activeTab: "arena",
       currentNewsId: null,
-      calYear: 2026,
-      calMonth: 10, // 0-indexed -> 10 = November
-      selectedDate: "2026-11-25",
+      calYear: new Date().getFullYear(),
+      calMonth: new Date().getMonth(),
+      selectedDate: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10),
       pendingEvidenBase64: ""
     };
 
@@ -2407,6 +2515,7 @@
       renderKelTickers(computedKels, latestAgents);
 
       renderAgentTicker(latestAgents);
+      renderWeeklyRecap(latestAgents);
       maybeCelebrate(latestAgents, computedKels);
 
       // Update Hero Progress
@@ -2454,7 +2563,7 @@
             <div class="podium-item podium-${rankIdx + 1}">
               <span class="rank-crown" style="background:${crownBg};">${medal}</span>
               <div style="width:66px; height:66px; margin:2px auto;">${m.svg("none")}</div>
-              <div style="font-weight:800; font-size:0.82rem; line-height:1.2; margin-top:4px;">${escapeHTML(ag.nama)}</div>
+              <div style="font-weight:800; font-size:0.82rem; line-height:1.2; margin-top:4px;"><button type="button" class="agent-name-link" style="text-align:center;" onclick="openAgentHistory('${encArg(ag.kelurahan)}','${encArg(ag.nama)}')" title="Klik untuk melihat riwayat capaian (${ag.n || 1} catatan)">${escapeHTML(ag.nama)}</button></div>
               <div style="font-size:0.7rem; color:var(--text-muted);">${ag.kelurahan}</div>
               <div class="font-display" style="font-size:1.05rem; font-weight:700; color:var(--primary); margin-top:4px;">
                 ${formatNum(ag.jumlah_kk)} KK
@@ -2483,7 +2592,7 @@
             </div>
             <div style="width:46px; height:46px; flex-shrink:0;">${m.svg("none")}</div>
             <div>
-              <div style="font-weight:800; font-size:0.94rem;">${escapeHTML(ag.nama)} ${ag.akun ? `<span class="badge-tag" style="background:rgba(108,92,231,0.12); color:var(--primary);" title="Akun Pesaner penginput">@${escapeHTML(ag.akun)}</span>` : ""}</div>
+              <div style="font-weight:800; font-size:0.94rem;"><button type="button" class="agent-name-link" onclick="openAgentHistory('${encArg(ag.kelurahan)}','${encArg(ag.nama)}')" title="Klik untuk melihat riwayat capaian (${ag.n || 1} catatan)">${escapeHTML(ag.nama)}</button> ${ag.akun ? `<span class="badge-tag" style="background:rgba(108,92,231,0.12); color:var(--primary);" title="Akun Pesaner penginput">@${escapeHTML(ag.akun)}</span>` : ""}</div>
               <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:3px;">
                 <span class="badge-tag">📍 ${ag.kelurahan}</span>
                 <span class="badge-tag" style="background:rgba(0,206,201,0.14); color:var(--secondary);">${escapeHTML(ag.unsur)}</span>
@@ -2590,19 +2699,24 @@
         grid.innerHTML += `<div class="cal-day empty"></div>`;
       }
 
+      const todayStr = _ymd(new Date());
+      const inputDates = new Set(allEntries().map((e) => String(e.waktu || "").slice(0, 10)).filter(Boolean));
+
       for (let d = 1; d <= daysInMonth; d++) {
         const dateStr = `${state.calYear}-${String(state.calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
         const dayEvents = state.calendarEvents.filter((ev) => ev.tanggal === dateStr);
+        const hasInput = inputDates.has(dateStr);
         const hasRead = dayEvents.some((e) => e.tipe === "news_read");
         const hasRem = dayEvents.some((e) => e.tipe === "reminder");
         const hasNote = dayEvents.some((e) => e.tipe === "field_note");
 
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = `cal-day ${dateStr === "2026-11-25" ? "today" : ""} ${dateStr === state.selectedDate ? "selected" : ""}`;
+        btn.className = `cal-day ${dateStr === todayStr ? "today" : ""} ${dateStr === state.selectedDate ? "selected" : ""}`;
         btn.innerHTML = `
           <span>${d}</span>
           <div class="cal-dots">
+            ${hasInput ? `<span class="dot-input" title="Ada input capaian agen"></span>` : ""}
             ${hasRead ? `<span class="dot-read"></span>` : ""}
             ${hasRem ? `<span class="dot-rem"></span>` : ""}
             ${hasNote ? `<span class="dot-note"></span>` : ""}
@@ -2625,32 +2739,116 @@
         list.innerHTML = `<div class="clay-card-sm" style="text-align:center; color:var(--text-muted);">
           Belum ada catatan atau riwayat baca pada tanggal ${state.selectedDate}. Klik <strong>+ Catatan</strong> untuk menambahkan.
         </div>`;
+      } else {
+        selectedEvents.forEach((ev) => {
+          const typeLabel =
+            ev.tipe === "news_read" ? "🟢 Berita Dibaca" :
+            ev.tipe === "reminder" ? "⏰ Reminder" : "📝 Catatan Lapangan";
+
+          const item = document.createElement("div");
+          item.className = "clay-card-sm";
+          item.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+              <div>
+                <span class="badge-tag" style="margin-bottom:4px;">${typeLabel} • ${escapeHTML(ev.kelurahan || "Jatisampurna")}</span>
+                <h4 style="font-size:0.96rem;">${escapeHTML(ev.judul)}</h4>
+                ${ev.pemilik ? `<div style="font-size:0.7rem;color:var(--text-muted);">👤 ${escapeHTML(ev.pemilik)}</div>` : ""}
+                <p style="font-size:0.82rem; color:var(--text-secondary); margin-top:4px;">${escapeHTML(ev.catatan || "-")}</p>
+              </div>
+              <div style="display:flex; gap:6px; flex-shrink:0;">
+                <button type="button" class="btn btn-ghost btn-sm" onclick="openEditCalEvent('${ev.id}')">✏️</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="deleteCalEvent('${ev.id}')">🗑️</button>
+              </div>
+            </div>
+          `;
+          list.appendChild(item);
+        });
+      }
+
+      renderCalendarAgents();
+    }
+
+    function renderCalendarAgents() {
+      const dateStr = state.selectedDate;
+      const listEl = document.getElementById("calAgentList");
+      const dateBadge = document.getElementById("calAgentDateBadge");
+      const countBadge = document.getElementById("calAgentCountBadge");
+      const filterEl = document.getElementById("calAgentFilterKel");
+      if (!listEl) return;
+
+      const filterKel = filterEl ? filterEl.value : "ALL";
+      const dt = new Date(dateStr + "T00:00:00");
+      const fmtDate = isNaN(dt) ? dateStr : dt.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      if (dateBadge) dateBadge.textContent = fmtDate;
+
+      const latest = agentLatest();
+      const rows = [];
+      let totalInputs = 0;
+
+      latest.forEach((ag) => {
+        if (filterKel !== "ALL" && ag.kelurahan !== filterKel) return;
+        const hist = ag.history || [];
+        const dayEntries = hist.filter((e) => String(e.waktu || "").slice(0, 10) === dateStr);
+        if (!dayEntries.length) return;
+        totalInputs += dayEntries.length;
+        const lastDay = dayEntries[dayEntries.length - 1];
+        const prevEntries = hist.filter((e) => String(e.waktu || "").slice(0, 10) < dateStr);
+        const refEntry = prevEntries.length ? prevEntries[prevEntries.length - 1] : (dayEntries.length > 1 ? dayEntries[0] : null);
+        const dayDelta = refEntry ? Number(lastDay.jumlah_kk) - Number(refEntry.jumlah_kk) : null;
+        rows.push({
+          ...lastDay,
+          akun: ag.akun || lastDay.akun || "",
+          dayCount: dayEntries.length,
+          dayDelta
+        });
+      });
+
+      rows.sort((a, b) => String(b.waktu || "").localeCompare(String(a.waktu || "")) || Number(b.jumlah_kk) - Number(a.jumlah_kk));
+
+      if (countBadge) {
+        countBadge.textContent = `${rows.length} Agen${totalInputs > rows.length ? ` • ${totalInputs} Input` : ""}`;
+      }
+
+      if (!rows.length) {
+        listEl.innerHTML = `<div class="clay-card-sm" style="text-align:center; color:var(--text-muted);">
+          Belum ada agen yang menginput capaian pada tanggal ${escapeHTML(dateStr)}${filterKel !== "ALL" ? ` untuk Kelurahan ${escapeHTML(filterKel)}` : ""}.
+        </div>`;
         return;
       }
 
-      selectedEvents.forEach((ev) => {
-        const typeLabel =
-          ev.tipe === "news_read" ? "🟢 Berita Dibaca" :
-          ev.tipe === "reminder" ? "⏰ Reminder" : "📝 Catatan Lapangan";
-
-        const item = document.createElement("div");
-        item.className = "clay-card-sm";
-        item.innerHTML = `
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-            <div>
-              <span class="badge-tag" style="margin-bottom:4px;">${typeLabel} • ${escapeHTML(ev.kelurahan || "Jatisampurna")}</span>
-              <h4 style="font-size:0.96rem;">${escapeHTML(ev.judul)}</h4>
-              ${ev.pemilik ? `<div style="font-size:0.7rem;color:var(--text-muted);">👤 ${escapeHTML(ev.pemilik)}</div>` : ""}
-              <p style="font-size:0.82rem; color:var(--text-secondary); margin-top:4px;">${escapeHTML(ev.catatan || "-")}</p>
+      listEl.innerHTML = rows.map((ag, idx) => {
+        const m = MONSTERS[ag.monster_id] || MONSTERS.puffi;
+        const jam = String(ag.waktu || "").slice(11, 16);
+        return `
+          <div class="agent-row">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="font-display" style="min-width:30px; height:30px; padding:0 7px; font-size:0.82rem; border-radius:10px; background:var(--secondary); color:#fff; display:grid; place-items:center; font-weight:700; flex-shrink:0;">
+                #${idx + 1}
+              </div>
+              <div style="width:40px; height:40px; flex-shrink:0;">${m.svg("none")}</div>
+              <div>
+                <div style="font-weight:800; font-size:0.92rem;">
+                  <button type="button" class="agent-name-link" onclick="openAgentHistory('${encArg(ag.kelurahan)}','${encArg(ag.nama)}')" title="Klik untuk melihat riwayat capaian">${escapeHTML(ag.nama)}</button>
+                  ${ag.akun ? `<span class="badge-tag" style="background:rgba(108,92,231,0.12); color:var(--primary);">@${escapeHTML(ag.akun)}</span>` : ""}
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:3px;">
+                  <span class="badge-tag">📍 ${escapeHTML(ag.kelurahan)}</span>
+                  <span class="badge-tag" style="background:rgba(0,206,201,0.14); color:var(--secondary);">${escapeHTML(ag.unsur)}</span>
+                  ${ag.dayCount > 1 ? `<span class="badge-tag" style="background:rgba(255,159,67,0.18); color:var(--accent-orange);">${ag.dayCount}x input</span>` : ""}
+                </div>
+              </div>
             </div>
-            <div style="display:flex; gap:6px; flex-shrink:0;">
-              <button type="button" class="btn btn-ghost btn-sm" onclick="openEditCalEvent('${ev.id}')">✏️</button>
-              <button type="button" class="btn btn-danger btn-sm" onclick="deleteCalEvent('${ev.id}')">🗑️</button>
+            <div style="display:flex; align-items:center; gap:8px; margin-left:auto;">
+              <div style="text-align:right; margin-right:4px;">
+                <div class="font-display" style="font-size:1.1rem; font-weight:700; color:var(--primary);">${formatNum(ag.jumlah_kk)} KK</div>
+                <div style="font-size:0.68rem; color:var(--text-muted);">🕒 ${escapeHTML(jam || ag.waktu)}</div>
+                ${deltaBadge(ag.dayDelta)}
+              </div>
+              ${(ag.eviden_base64 || ag.eviden_id) ? `<button type="button" class="btn btn-secondary btn-sm" onclick="viewEviden('${ag.id}')" title="Lihat Eviden">📸</button>` : ""}
             </div>
           </div>
         `;
-        list.appendChild(item);
-      });
+      }).join("");
     }
 
     function renderMonsterStudioPicker() {
@@ -2857,6 +3055,77 @@
       document.getElementById("evidenModalImg").src = ag.eviden_base64 || ("https://drive.google.com/thumbnail?id=" + ag.eviden_id + "&sz=w1000");
       document.getElementById("evidenModalMeta").textContent = `Kelurahan ${ag.kelurahan} • Unsur ${ag.unsur} • ${ag.jumlah_kk} KK (${ag.waktu})`;
       openModal("evidenModal");
+    };
+
+    function encArg(s) {
+      return encodeURIComponent(String(s || "")).replace(/'/g, "%27");
+    }
+
+    window.openAgentHistory = function (encKel, encNama) {
+      const kel = decodeURIComponent(encKel || "");
+      const nama = decodeURIComponent(encNama || "");
+      const ag = agentLatest().find((a) => norm(a.kelurahan) === norm(kel) && norm(a.nama) === norm(nama));
+      if (!ag) {
+        showToast("Riwayat agen tidak ditemukan", "⚠️");
+        return;
+      }
+
+      const hist = [...(ag.history || [])].sort((x, y) => String(y.waktu).localeCompare(String(x.waktu)));
+      const totalDiff = hist.length > 1 ? Number(ag.jumlah_kk) - Number(ag.first_kk) : null;
+
+      document.getElementById("historyModalTitle").textContent = `📈 Riwayat: ${ag.nama}`;
+      document.getElementById("historyModalMeta").innerHTML = `
+        <span class="badge-tag">📍 ${escapeHTML(ag.kelurahan)}</span>
+        <span class="badge-tag" style="background:rgba(0,206,201,0.14); color:var(--secondary);">${escapeHTML(ag.unsur)}</span>
+        ${ag.akun ? `<span class="badge-tag" style="background:rgba(108,92,231,0.12); color:var(--primary);">@${escapeHTML(ag.akun)}</span>` : ""}
+      `;
+
+      document.getElementById("historyModalSummary").innerHTML = `
+        <div class="clay-card-sm" style="padding:11px 13px;">
+          <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">Total KK Terakhir</div>
+          <div class="font-display" style="font-size:1.25rem; font-weight:700; color:var(--primary);">${formatNum(ag.jumlah_kk)} KK</div>
+        </div>
+        <div class="clay-card-sm" style="padding:11px 13px;">
+          <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">Jumlah Input</div>
+          <div class="font-display" style="font-size:1.25rem; font-weight:700; color:var(--text-primary);">${hist.length} Catatan</div>
+        </div>
+        <div class="clay-card-sm" style="padding:11px 13px;">
+          <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">Selisih Awal → Akhir</div>
+          <div class="font-display" style="font-size:1.15rem; font-weight:700; color:${totalDiff > 0 ? "var(--accent-green)" : totalDiff < 0 ? "var(--accent-red)" : "var(--text-muted)"};">
+            ${totalDiff === null ? "Input pertama" : (totalDiff > 0 ? `+${formatNum(totalDiff)} KK` : `${formatNum(totalDiff)} KK`)}
+          </div>
+        </div>
+      `;
+
+      const listEl = document.getElementById("historyModalList");
+      listEl.innerHTML = hist.map((e, i) => {
+        const prev = hist[i + 1];
+        const diff = prev ? Number(e.jumlah_kk) - Number(prev.jumlah_kk) : null;
+        const seq = hist.length - i;
+        return `
+          <div class="clay-card-sm" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:12px 14px;">
+            <div>
+              <div style="font-weight:800; font-size:0.86rem;">
+                <span class="badge-tag" style="margin-right:4px;">#${seq}</span>
+                ${escapeHTML(e.waktu)}
+              </div>
+              <div style="font-size:0.74rem; color:var(--text-muted); margin-top:3px;">
+                Unsur: ${escapeHTML(e.unsur || ag.unsur)}
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; margin-left:auto;">
+              <div style="text-align:right;">
+                <div class="font-display" style="font-size:1.1rem; font-weight:700; color:var(--primary);">${formatNum(e.jumlah_kk)} KK</div>
+                ${deltaBadge(diff)}
+              </div>
+              ${(e.eviden_base64 || e.eviden_id) ? `<button type="button" class="btn btn-secondary btn-sm" onclick="viewEviden('${e.id}')" title="Lihat Eviden">📸</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      playTone("pop");
+      openModal("agentHistoryModal");
     };
 
     // Export CSV
@@ -3328,6 +3597,7 @@
       playTone("pop");
       if (tabName === "akun") renderAkun();
       if (tabName === "laporan") loadKeg();
+      if (tabName === "calendar") renderCalendar();
     };
 
     document.querySelectorAll(".nav-tab").forEach((btn) => {
@@ -3367,6 +3637,7 @@
     });
 
     document.getElementById("filterLeaderboardKel").addEventListener("change", renderArenaStatsAndLeaderboard);
+    document.getElementById("calAgentFilterKel").addEventListener("change", renderCalendarAgents);
     document.getElementById("searchAgentInput").addEventListener("input", renderArenaStatsAndLeaderboard);
     document.getElementById("newsSearchInput").addEventListener("input", renderNewsList);
     document.getElementById("newsCategoryFilter").addEventListener("change", renderNewsList);
@@ -3511,6 +3782,268 @@
       }
       return { day: today, isToday: true, list: [] };
     }
+
+    // =========================================================================
+    // REKAPITULASI MINGGUAN (RABU SEBELUMNYA -> RABU BERIKUTNYA) + EXPORT
+    // =========================================================================
+    let weekOffset = 0; // 0 = minggu berjalan, -1 = minggu sebelumnya
+    let weeklyShowAll = false;
+
+    function getWedWindow(offset = 0) {
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      // 3 = Rabu (0=Min, 1=Sen, 2=Sel, 3=Rab, 4=Kam, 5=Jum, 6=Sab)
+      const diffToWed = (now.getDay() - 3 + 7) % 7;
+      const start = new Date(now);
+      start.setDate(now.getDate() - diffToWed + offset * 7);
+      const end = new Date(start);
+      end.setDate(start.getDate() + 7);
+      return { start, end, startStr: _ymd(start), endStr: _ymd(end) };
+    }
+
+    // Total seluruh selisih capaian agen dari tanggal sebelumnya (< startStr) sepanjang minggu [startStr, endStr)
+    // Contoh: Rab 2 Des — Rab 9 Des menjumlahkan seluruh selisih input pada 2 Des s/d 8 Des terhadap data terakhir sebelum 2 Des
+    function weeklyDetailInRange(a, startStr, endStr) {
+      const h = [...(a.history || [])].sort((x, y) => String(x.waktu).localeCompare(String(y.waktu)));
+      const inRange = h.filter((e) => {
+        const d = String(e.waktu).slice(0, 10);
+        return d >= startStr && d < endStr;
+      });
+      if (!inRange.length) return { wkGain: 0, startKK: 0, endKK: 0, updateCount: 0, lastTime: "" };
+
+      const before = h.filter((e) => String(e.waktu).slice(0, 10) < startStr);
+      let prevKK = before.length ? (Number(before[before.length - 1].jumlah_kk) || 0) : null;
+      const startKK = prevKK !== null ? prevKK : (Number(inRange[0].jumlah_kk) || 0);
+      let sumDelta = 0;
+
+      inRange.forEach((e) => {
+        const currKK = Number(e.jumlah_kk) || 0;
+        if (prevKK !== null) {
+          sumDelta += (currKK - prevKK);
+        }
+        prevKK = currKK;
+      });
+
+      const last = inRange[inRange.length - 1];
+      const endKK = Number(last.jumlah_kk) || 0;
+      return {
+        wkGain: Math.max(0, sumDelta),
+        startKK,
+        endKK,
+        updateCount: inRange.length,
+        lastTime: last.waktu || ""
+      };
+    }
+
+    function renderWeeklyRecap(agents) {
+      const w = getWedWindow(weekOffset);
+      const fmt = (d) => d.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+      const statusTxt = weekOffset === 0 ? " (Minggu Berjalan)" : weekOffset === -1 ? " (Minggu Lalu)" : "";
+
+      const lbl = document.getElementById("weeklyPeriodLabel");
+      if (!lbl) return;
+      lbl.textContent = `${fmt(w.start)} — ${fmt(w.end)}${statusTxt} · Total seluruh selisih dari tanggal sebelumnya`;
+      document.getElementById("btnWeekNext").disabled = weekOffset >= 0;
+
+      const list = agents
+        .map((a) => ({ ...a, ...weeklyDetailInRange(a, w.startStr, w.endStr) }))
+        .filter((a) => a.wkGain > 0)
+        .sort((a, b) => b.wkGain - a.wkGain || String(a.nama).localeCompare(String(b.nama)));
+
+      const totalGain = list.reduce((s, a) => s + a.wkGain, 0);
+      const kelMap = {};
+      BASELINE_KELURAHAN.forEach((k) => { kelMap[k.name] = { name: k.name, gain: 0, count: 0 }; });
+      list.forEach((a) => {
+        if (!kelMap[a.kelurahan]) kelMap[a.kelurahan] = { name: a.kelurahan, gain: 0, count: 0 };
+        kelMap[a.kelurahan].gain += a.wkGain;
+        kelMap[a.kelurahan].count += 1;
+      });
+      const kelRows = Object.values(kelMap).sort((a, b) => b.gain - a.gain);
+
+      document.getElementById("wkTotalGain").textContent = `+${formatNum(totalGain)} KK`;
+      document.getElementById("wkActiveAgents").textContent = `${list.length} Agen`;
+      document.getElementById("wkTopKel").textContent =
+        kelRows[0] && kelRows[0].gain > 0 ? `${kelRows[0].name} (+${formatNum(kelRows[0].gain)} KK)` : "Belum ada kenaikan";
+
+      document.getElementById("wkKelList").innerHTML = kelRows.map((k) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 0; border-bottom:1px dashed var(--border-soft);">
+          <span><strong>${escapeHTML(k.name)}</strong> <span style="color:var(--text-muted); font-size:0.74rem;">(${k.count} agen)</span></span>
+          <span style="font-weight:800; color:${k.gain > 0 ? "var(--accent-green)" : "var(--text-muted)"};">+${formatNum(k.gain)} KK</span>
+        </div>
+      `).join("");
+
+      const topTitle = document.getElementById("wkTopAgentTitle");
+      const topEl = document.getElementById("wkTopAgentList");
+      const btnAll = document.getElementById("btnToggleWeeklyAll");
+      const showAll = weeklyShowAll && list.length > 5;
+      const visibleList = showAll ? list : list.slice(0, 5);
+
+      if (topTitle) {
+        topTitle.textContent = showAll
+          ? `🚀 Semua Agen Minggu Ini (${list.length} Agen)`
+          : "🚀 Top 5 Agen Minggu Ini";
+      }
+
+      topEl.innerHTML = visibleList.length
+        ? visibleList.map((a, i) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:5px 0; border-bottom:1px dashed var(--border-soft);">
+            <div>
+              <div><strong>#${i + 1} <button type="button" class="agent-name-link" onclick="openAgentHistory('${encArg(a.kelurahan)}','${encArg(a.nama)}')" title="Klik untuk melihat riwayat capaian">${escapeHTML(a.nama)}</button></strong> <span style="color:var(--text-muted); font-size:0.74rem;">(${escapeHTML(a.kelurahan)})</span></div>
+              <div style="font-size:0.71rem; color:var(--text-muted);">${formatNum(a.startKK)} → ${formatNum(a.endKK)} KK · ${a.updateCount}x input</div>
+            </div>
+            <span style="font-weight:800; color:var(--accent-green); white-space:nowrap;">▲ +${formatNum(a.wkGain)} KK</span>
+          </div>
+        `).join("")
+        : `<div style="color:var(--text-muted);">Belum ada kenaikan capaian pada periode ini.</div>`;
+
+      if (btnAll) {
+        btnAll.classList.toggle("hidden", list.length <= 5);
+        btnAll.textContent = showAll
+          ? "🔼 Tampilkan Top 5 Saja"
+          : `📋 Lihat Data Seluruhnya (+${list.length - 5} agen lainnya)`;
+      }
+
+      window.__weeklyRecapData = { w, list, kelRows, totalGain, fmt, statusTxt };
+    }
+
+    document.getElementById("btnToggleWeeklyAll").addEventListener("click", () => {
+      weeklyShowAll = !weeklyShowAll;
+      renderWeeklyRecap(agentLatest());
+    });
+    document.getElementById("btnWeekPrev").addEventListener("click", () => {
+      weekOffset--;
+      weeklyShowAll = false;
+      renderWeeklyRecap(agentLatest());
+    });
+    document.getElementById("btnWeekCurrent").addEventListener("click", () => {
+      weekOffset = 0;
+      weeklyShowAll = false;
+      renderWeeklyRecap(agentLatest());
+    });
+    document.getElementById("btnWeekNext").addEventListener("click", () => {
+      if (weekOffset < 0) { weekOffset++; weeklyShowAll = false; renderWeeklyRecap(agentLatest()); }
+    });
+
+    // Share Rekap Mingguan ke WhatsApp
+    document.getElementById("btnShareWeeklyWA").addEventListener("click", () => {
+      const d = window.__weeklyRecapData;
+      if (!d) return;
+      let text = `*📅 REKAP MINGGUAN PERLINSOS (RABU – RABU)*\n*Kecamatan Jatisampurna — Kota Bekasi*\n_${d.fmt(d.w.start)} s/d ${d.fmt(d.w.end)}${d.statusTxt}_\n\n`;
+      text += `📈 Total Kenaikan: *+${formatNum(d.totalGain)} KK* (${d.list.length} agen mengalami kenaikan)\n\n*Rincian per Kelurahan:*\n`;
+      d.kelRows.forEach((k) => { text += `• ${k.name}: *+${formatNum(k.gain)} KK* (${k.count} agen)\n`; });
+      if (d.list.length) {
+        text += `\n*Top 5 Agen Minggu Ini:*\n`;
+        d.list.slice(0, 5).forEach((a, i) => { text += `${i + 1}. ${a.nama} (${a.kelurahan}): *+${formatNum(a.wkGain)} KK*\n`; });
+      }
+      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank");
+    });
+
+    // Export CSV Khusus Rekap Mingguan (Rabu - Rabu)
+    document.getElementById("btnExportWeeklyCSV").addEventListener("click", () => {
+      const d = window.__weeklyRecapData;
+      if (!d) return;
+      const esc = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+      let csv = "\uFEFF";
+      csv += `REKAPITULASI CAPAIAN MINGGUAN PERLINSOS (RABU - RABU)\n`;
+      csv += `Periode,${esc(d.fmt(d.w.start) + " s/d " + d.fmt(d.w.end) + d.statusTxt)}\n`;
+      csv += `Total Kenaikan KK,${d.totalGain}\n`;
+      csv += `Jumlah Agen Mengalami Kenaikan,${d.list.length}\n\n`;
+
+      csv += `RINGKASAN PER KELURAHAN\n`;
+      csv += `Kelurahan,Agen Mengalami Kenaikan,Total Kenaikan KK\n`;
+      d.kelRows.forEach((k) => {
+        csv += `${esc(k.name)},${k.count},${k.gain}\n`;
+      });
+
+      csv += `\nRINCIAN KENAIKAN PER AGEN\n`;
+      csv += `Peringkat,Kelurahan,Nama Petugas,Unsur Satgas,KK Awal Periode,KK Akhir Periode,Total Kenaikan KK,Jumlah Input Minggu Ini,Waktu Input Terakhir\n`;
+      if (d.list.length) {
+        d.list.forEach((a, i) => {
+          csv += `${i + 1},${esc(a.kelurahan)},${esc(a.nama)},${esc(a.unsur)},${a.startKK},${a.endKK},${a.wkGain},${a.updateCount},${esc(a.lastTime)}\n`;
+        });
+      } else {
+        csv += `Belum ada kenaikan capaian pada periode ini,,,,,,,,\n`;
+      }
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `Rekap_Mingguan_Perlinsos_${d.w.startStr}_sd_${d.w.endStr}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast("CSV Rekap Mingguan berhasil diunduh!", "📥");
+    });
+
+    // Export / Cetak PDF Khusus Rekap Mingguan (Rabu - Rabu)
+    document.getElementById("btnPrintWeeklyPDF").addEventListener("click", () => {
+      const d = window.__weeklyRecapData;
+      if (!d) return;
+      const printEl = document.getElementById("printArea");
+      printEl.innerHTML = `
+        <div class="print-header">
+          <h2 style="margin:0;">PEMERINTAH KOTA BEKASI — KECAMATAN JATISAMPURNA</h2>
+          <p style="margin:4px 0 0; font-size:13px;">Laporan Rekapitulasi Mingguan Capaian Agen Perlinsos (Rabu – Rabu)</p>
+        </div>
+        <p style="font-size:12px; margin:0 0 4px;"><strong>Periode:</strong> ${escapeHTML(d.fmt(d.w.start))} s/d ${escapeHTML(d.fmt(d.w.end))}${escapeHTML(d.statusTxt)}</p>
+        <p style="font-size:12px; margin:0 0 10px;"><strong>Total Kenaikan:</strong> +${formatNum(d.totalGain)} KK (${d.list.length} agen mengalami kenaikan) &nbsp;|&nbsp; <strong>Tanggal Cetak:</strong> ${new Date().toLocaleString("id-ID")}</p>
+
+        <h3 style="margin:12px 0 4px; font-size:14px;">1. Ringkasan Kenaikan per Kelurahan</h3>
+        <table class="print-table">
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Kelurahan</th>
+              <th>Agen Mengalami Kenaikan</th>
+              <th>Total Kenaikan KK</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${d.kelRows.map((k, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>${escapeHTML(k.name)}</td>
+                <td>${k.count} agen</td>
+                <td><strong>+${formatNum(k.gain)} KK</strong></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+
+        <h3 style="margin:18px 0 4px; font-size:14px;">2. Rincian Kenaikan Capaian Agen</h3>
+        <table class="print-table">
+          <thead>
+            <tr>
+              <th>Peringkat</th>
+              <th>Kelurahan</th>
+              <th>Nama Petugas / Agen</th>
+              <th>Unsur Satgas</th>
+              <th>KK Awal</th>
+              <th>KK Akhir</th>
+              <th>Total Kenaikan</th>
+              <th>Input</th>
+              <th>Waktu Terakhir</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${d.list.length ? d.list.map((a, idx) => `
+              <tr>
+                <td>#${idx + 1}</td>
+                <td>${escapeHTML(a.kelurahan)}</td>
+                <td>${escapeHTML(a.nama)}</td>
+                <td>${escapeHTML(a.unsur)}</td>
+                <td>${formatNum(a.startKK)}</td>
+                <td>${formatNum(a.endKK)}</td>
+                <td><strong>+${formatNum(a.wkGain)} KK</strong></td>
+                <td>${a.updateCount}x</td>
+                <td>${escapeHTML(a.lastTime)}</td>
+              </tr>
+            `).join("") : `<tr><td colspan="9" style="text-align:center;">Belum ada kenaikan capaian pada periode ini.</td></tr>`}
+          </tbody>
+        </table>
+      `;
+      window.print();
+    });
 
     // ---- pembangun newsticker generik ----
     function tkColor(i) { return i === 0 ? "#F5B400" : i === 1 ? "#8C94B8" : i === 2 ? "#E0762B" : ["#6C5CE7", "#FF6B9D", "#00B8B3", "#FF9F43", "#4C8DFF", "#A66CFF"][i % 6]; }
@@ -3713,6 +4246,7 @@
           document.getElementById("baselineBadge").textContent = "Data resmi per " + d.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) + " · diperbarui oleh admin";
         }
         renderArenaStatsAndLeaderboard();
+        renderCalendar();
         suggestClaim();
       } catch (e) { /* offline / belum dikonfigurasi */ }
     }
