@@ -1077,6 +1077,64 @@ Terdaftar Mandiri
 <label class="block text-[11px] font-semibold text-slate-600">Nama Lurah (penandatangan)<input id="rptLurah" type="text" maxlength="80" placeholder="Nama lengkap beserta gelar" class="mt-1 w-full px-3 py-2 text-xs rounded-xl border border-slate-300 outline-none focus:border-teal-500 font-normal"></label>
 <label class="block text-[11px] font-semibold text-slate-600">NIP Lurah<input id="rptNip" type="text" maxlength="30" placeholder="18 digit NIP" class="mt-1 w-full px-3 py-2 text-xs rounded-xl border border-slate-300 outline-none focus:border-teal-500 font-normal"></label>
 </div></div>
+<!-- LAPORAN KUSTOM -->
+<div class="p-4 rounded-xl border border-slate-200 bg-white space-y-4" id="lkPanel">
+<div class="flex items-start gap-2.5"><span class="material-symbols-outlined text-2xl text-teal-600">tune</span>
+<div><h4 class="font-semibold text-sm text-slate-900">Laporan Kustom</h4><p class="text-[11px] text-slate-500">Pilih jenis laporan, wilayah RW, filter, lalu centang UMKM yang ingin dimasukkan. Hasil bisa diunduh sebagai PDF atau CSV.</p></div></div>
+
+<div>
+<span class="block text-[11px] font-semibold text-slate-600 mb-1.5">1. Jenis laporan</span>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2" id="lkTypes">
+<button type="button" data-t="umum" onclick="lkSetType('umum')" class="lk-type text-left p-2.5 rounded-xl border text-xs"><b class="block">Daftar UMKM Umum</b><span class="text-[11px] opacity-80">Semua data sesuai filter</span></button>
+<button type="button" data-t="aktif" onclick="lkSetType('aktif')" class="lk-type text-left p-2.5 rounded-xl border text-xs"><b class="block">Aktif / Tidak Aktif</b><span class="text-[11px] opacity-80">Dipisah per status keaktifan</span></button>
+<button type="button" data-t="verif" onclick="lkSetType('verif')" class="lk-type text-left p-2.5 rounded-xl border text-xs"><b class="block">Terverifikasi / Menunggu</b><span class="text-[11px] opacity-80">Dipisah per status verifikasi</span></button>
+<button type="button" data-t="tl" onclick="lkSetType('tl')" class="lk-type text-left p-2.5 rounded-xl border text-xs"><b class="block">Tindak Lanjut Kebutuhan</b><span class="text-[11px] opacity-80">Per kebutuhan fasilitasi</span></button>
+</div></div>
+
+<div>
+<div class="flex flex-wrap items-center justify-between gap-2 mb-1.5"><span class="text-[11px] font-semibold text-slate-600">2. Wilayah RW <span class="font-normal text-slate-400" id="lkRwInfo"></span></span>
+<span class="flex gap-1.5"><button type="button" onclick="lkRwAll(true)" class="px-2 py-1 text-[11px] rounded-lg border border-slate-300 hover:bg-slate-50">Semua RW</button><button type="button" onclick="lkRwAll(false)" class="px-2 py-1 text-[11px] rounded-lg border border-slate-300 hover:bg-slate-50">Kosongkan</button></span></div>
+<div class="flex flex-wrap gap-1.5" id="lkRwChips"></div></div>
+
+<div>
+<span class="block text-[11px] font-semibold text-slate-600 mb-1.5">3. Filter</span>
+<div class="grid grid-cols-2 lg:grid-cols-5 gap-2">
+<select id="lkAktif" onchange="lkRender()" class="px-2.5 py-2 text-xs rounded-xl border border-slate-300 bg-white outline-none"><option value="ALL">Aktif &amp; tidak aktif</option><option value="Aktif">Aktif saja</option><option value="Tidak Aktif">Tidak aktif saja</option></select>
+<select id="lkVerif" onchange="lkRender()" class="px-2.5 py-2 text-xs rounded-xl border border-slate-300 bg-white outline-none"><option value="ALL">Semua verifikasi</option><option value="Terverifikasi">Terverifikasi saja</option><option value="Menunggu">Menunggu saja</option></select>
+<select id="lkKlaster" onchange="lkRender()" class="px-2.5 py-2 text-xs rounded-xl border border-slate-300 bg-white outline-none"></select>
+<select id="lkSumber" onchange="lkRender()" class="px-2.5 py-2 text-xs rounded-xl border border-slate-300 bg-white outline-none"><option value="ALL">Semua sumber</option><option value="mandiri">Pendaftaran mandiri</option><option value="petugas">Pendampingan petugas</option></select>
+<input id="lkCari" oninput="lkRender()" placeholder="Cari nama / pemilik..." class="px-2.5 py-2 text-xs rounded-xl border border-slate-300 outline-none col-span-2 lg:col-span-1">
+</div>
+<div id="lkTlBox" class="hidden mt-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1.5"><span class="text-[11px] font-semibold text-slate-600">Kebutuhan:</span><span id="lkNeeds" class="flex flex-wrap gap-x-3 gap-y-1"></span></div>
+<div class="flex items-center gap-2"><span class="text-[11px] font-semibold text-slate-600">Status tindak lanjut:</span>
+<select id="lkFuSt" onchange="lkRender()" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white outline-none"><option value="open">Belum selesai</option><option value="ALL">Semua status</option><option>Belum ditindaklanjuti</option><option>Diproses</option><option>Selesai</option></select></div>
+</div></div>
+
+<div>
+<div class="flex flex-wrap items-center justify-between gap-2 mb-1.5"><span class="text-[11px] font-semibold text-slate-600">4. Pilih UMKM yang dimasukkan <span id="lkCount" class="font-normal text-slate-500"></span></span>
+<span class="flex gap-1.5"><button type="button" onclick="lkPickAll(true)" class="px-2 py-1 text-[11px] rounded-lg border border-slate-300 hover:bg-slate-50">Pilih semua hasil filter</button><button type="button" onclick="lkPickAll(false)" class="px-2 py-1 text-[11px] rounded-lg border border-slate-300 hover:bg-slate-50">Hapus pilihan</button></span></div>
+<div id="lkList" class="max-h-72 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100"></div></div>
+
+<div>
+<span class="block text-[11px] font-semibold text-slate-600 mb-1.5">5. Opsi tampilan</span>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
+<input id="lkJudul" placeholder="Judul laporan (otomatis jika kosong)" class="px-2.5 py-2 text-xs rounded-xl border border-slate-300 outline-none sm:col-span-1">
+<select id="lkGroup" class="px-2.5 py-2 text-xs rounded-xl border border-slate-300 bg-white outline-none"><option value="auto">Kelompok sesuai jenis laporan</option><option value="rw">Kelompokkan per RW</option><option value="none">Tanpa pengelompokan</option></select>
+<select id="lkOrient" class="px-2.5 py-2 text-xs rounded-xl border border-slate-300 bg-white outline-none"><option value="landscape">Kertas A4 landscape</option><option value="portrait">Kertas A4 portrait</option></select>
+</div>
+<div class="flex flex-wrap gap-x-5 gap-y-1.5 mt-2 text-xs text-slate-700">
+<label class="flex items-center gap-1.5"><input type="checkbox" id="lkKop" checked> Kop surat &amp; tanda tangan Lurah</label>
+<label class="flex items-center gap-1.5"><input type="checkbox" id="lkRingkas" checked> Tabel ringkasan per kelompok</label>
+<label class="flex items-center gap-1.5"><input type="checkbox" id="lkWa" checked> Sertakan No. WhatsApp</label>
+</div></div>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+<button class="h-11 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm" onclick="lkExportPdf()"><span class="material-symbols-outlined text-base">picture_as_pdf</span>Cetak / Simpan PDF Laporan Kustom</button>
+<button class="h-11 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm" onclick="lkExportCsv()"><span class="material-symbols-outlined text-base">download</span>Unduh CSV Laporan Kustom</button>
+</div>
+<p class="text-[11px] text-slate-400">Nomor surat, nama Lurah, NIP, dan alamat kantor diambil dari isian "Data Surat Laporan Resmi" di atas.</p>
+</div>
 <div class="mt-4 pt-4 border-t border-slate-100"><h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Sebaran Klaster Usaha (data pendaftaran)</h4><div class="space-y-2 text-xs" id="analisisKlaster"></div></div>
 </div>
 </div>
@@ -4425,6 +4483,220 @@ setFormMode = function (mode, id) {
     if (u && sipAktifOf(u) === 'Tidak Aktif') { const f = sipEl('regFootNote'); if (f) f.textContent = 'Usaha ini ditandai TIDAK AKTIF oleh petugas kelurahan. Jika tidak sesuai, hubungi Kelurahan Jatiasih. ' + f.textContent; }
   }
 };
+</script>
+
+<script id="laporanKustomScript">
+(function () {
+  var LK = { type: 'umum', rw: null, off: {}, rows: [], needs: null };
+  var E = function (s) { return komEsc(s); };
+  function allowedRw() { var sc = sipScope(); return sc ? sc.slice() : ALL_RW.slice(); }
+  function aktifOf(u) { return u.aktif === 'Tidak Aktif' ? 'Tidak Aktif' : 'Aktif'; }
+  function verifOf(u) { return u.status === 'Terverifikasi' ? 'Terverifikasi' : 'Menunggu'; }
+
+  window.lkInit = function () {
+    if (!sipAdmin) return;
+    var al = allowedRw();
+    if (!LK.rw) LK.rw = al.slice(); else LK.rw = LK.rw.filter(function (r) { return al.indexOf(r) > -1; });
+    if (!LK.needs) LK.needs = Object.keys(NEEDS);
+    var ks = sipEl('lkKlaster');
+    if (ks && !ks.options.length) ks.innerHTML = '<option value="ALL">Semua klaster</option>' + Object.keys(KLASTER).map(function (k) { return '<option>' + E(k) + '</option>'; }).join('');
+    sipEl('lkNeeds').innerHTML = Object.keys(NEEDS).map(function (k) {
+      return '<label class="flex items-center gap-1.5 text-xs text-slate-700"><input type="checkbox" ' + (LK.needs.indexOf(k) > -1 ? 'checked' : '') + ' onchange="lkToggleNeed(\'' + k + '\',this.checked)"> ' + E(NEEDS[k].label) + '</label>';
+    }).join('');
+    lkChips(); lkTypeUi(); lkRender();
+  };
+  function lkChips() {
+    var al = allowedRw();
+    sipEl('lkRwChips').innerHTML = al.map(function (r) {
+      var on = LK.rw.indexOf(r) > -1;
+      return '<button type="button" onclick="lkToggleRw(\'' + r + '\')" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg border ' + (on ? 'bg-teal-600 border-teal-600 text-white' : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50') + '">' + r.replace('RW ', 'RW') + '</button>';
+    }).join('');
+    sipEl('lkRwInfo').textContent = '(' + LK.rw.length + ' dari ' + al.length + ' dipilih)';
+  }
+  function lkTypeUi() {
+    document.querySelectorAll('.lk-type').forEach(function (b) {
+      var on = b.getAttribute('data-t') === LK.type;
+      b.className = 'lk-type text-left p-2.5 rounded-xl border text-xs ' + (on ? 'bg-teal-50 border-teal-500 text-teal-800 ring-1 ring-teal-500' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50');
+    });
+    sipEl('lkTlBox').classList.toggle('hidden', LK.type !== 'tl');
+  }
+  window.lkSetType = function (t) {
+    LK.type = t; LK.off = {};
+    if (t === 'tl') { sipEl('lkFuSt').value = 'open'; }
+    lkTypeUi(); lkRender();
+  };
+  window.lkToggleRw = function (r) { var i = LK.rw.indexOf(r); if (i > -1) LK.rw.splice(i, 1); else LK.rw.push(r); lkChips(); lkRender(); };
+  window.lkRwAll = function (on) { LK.rw = on ? allowedRw() : []; lkChips(); lkRender(); };
+  window.lkToggleNeed = function (k, on) { var i = LK.needs.indexOf(k); if (on && i < 0) LK.needs.push(k); if (!on && i > -1) LK.needs.splice(i, 1); lkRender(); };
+  window.lkToggleRow = function (key, on) { if (on) delete LK.off[key]; else LK.off[key] = 1; lkCount(); };
+  window.lkPickAll = function (on) { LK.rows.forEach(function (r) { if (on) delete LK.off[r.key]; else LK.off[r.key] = 1; }); lkRender(true); };
+
+  function lkFiltered() {
+    var base = sipScopedList().filter(function (u) { return LK.rw.indexOf(u.rw) > -1; });
+    var fa = sipVal('lkAktif'), fv = sipVal('lkVerif'), fk = sipVal('lkKlaster'), fs = sipVal('lkSumber'), q = sipVal('lkCari').trim().toLowerCase();
+    base = base.filter(function (u) {
+      return (fa === 'ALL' || aktifOf(u) === fa) && (fv === 'ALL' || verifOf(u) === fv) &&
+        (fk === 'ALL' || klasterOf(u.category) === fk) &&
+        (fs === 'ALL' || (fs === 'petugas' ? u.source === 'petugas' : u.source !== 'petugas')) &&
+        (!q || (String(u.name) + ' ' + String(u.owner)).toLowerCase().indexOf(q) > -1);
+    });
+    base.sort(function (a, b) { return a.rw.localeCompare(b.rw) || String(a.name).localeCompare(String(b.name)); });
+    var rows = [];
+    if (LK.type === 'tl') {
+      var st = sipVal('lkFuSt') || 'open';
+      base.forEach(function (u) {
+        needsFollowUp(u).forEach(function (k) {
+          if (LK.needs.indexOf(k) < 0) return;
+          var s = fuStatus(u, k);
+          if (st === 'open' ? s === 'Selesai' : (st !== 'ALL' && s !== st)) return;
+          rows.push({ key: u.id + '|' + k, u: u, k: k, st: s });
+        });
+      });
+      rows.sort(function (a, b) { return Object.keys(NEEDS).indexOf(a.k) - Object.keys(NEEDS).indexOf(b.k) || a.u.rw.localeCompare(b.u.rw) || String(a.u.name).localeCompare(String(b.u.name)); });
+    } else base.forEach(function (u) { rows.push({ key: u.id, u: u }); });
+    return rows;
+  }
+  function lkCount() {
+    var n = LK.rows.filter(function (r) { return !LK.off[r.key]; }).length;
+    sipEl('lkCount').textContent = '— ' + n + ' dari ' + LK.rows.length + ' dipilih';
+    return n;
+  }
+  window.lkRender = function (keep) {
+    if (!sipAdmin || !sipEl('lkList')) return;
+    LK.rows = lkFiltered();
+    sipEl('lkList').innerHTML = LK.rows.length ? LK.rows.map(function (r) {
+      var u = r.u, chk = !LK.off[r.key];
+      var tag = LK.type === 'tl' ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700">' + E(NEEDS[r.k].short) + ' • ' + E(r.st) + '</span>'
+        : '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded ' + (verifOf(u) === 'Terverifikasi' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700') + '">' + verifOf(u) + '</span>' +
+          (aktifOf(u) === 'Tidak Aktif' ? ' <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">Tidak aktif</span>' : '');
+      return '<label class="flex items-start gap-2.5 px-3 py-2 cursor-pointer hover:bg-slate-50"><input type="checkbox" class="mt-0.5" ' + (chk ? 'checked' : '') + ' onchange="lkToggleRow(\'' + E(r.key).replace(/'/g, '') + '\',this.checked)">' +
+        '<span class="min-w-0 text-xs"><span class="font-bold text-slate-900">' + E(u.name) + '</span> <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">' + E(u.rw) + '</span> ' + tag +
+        '<span class="block text-slate-500 truncate">' + E(u.owner) + ' • ' + E(u.category) + ' • ' + E(u.address) + '</span></span></label>';
+    }).join('') : '<p class="text-center text-xs text-slate-400 py-8">Tidak ada UMKM pada filter ini.</p>';
+    lkCount();
+  };
+
+  function lkSelected() { return LK.rows.filter(function (r) { return !LK.off[r.key]; }); }
+  function lkGroups(sel) {
+    var mode = sipVal('lkGroup') || 'auto', g = {}, order = [];
+    function add(name, r) { if (!g[name]) { g[name] = []; order.push(name); } g[name].push(r); }
+    sel.forEach(function (r) {
+      var u = r.u, name;
+      if (mode === 'rw') name = u.rw;
+      else if (mode === 'none') name = 'Seluruh Data';
+      else if (LK.type === 'aktif') name = 'UMKM ' + aktifOf(u);
+      else if (LK.type === 'verif') name = 'UMKM ' + (verifOf(u) === 'Terverifikasi' ? 'Terverifikasi' : 'Menunggu Verifikasi');
+      else if (LK.type === 'tl') name = NEEDS[r.k].label;
+      else name = 'Seluruh Data';
+      add(name, r);
+    });
+    if (mode === 'rw') order.sort();
+    return order.map(function (n) { return { name: n, rows: g[n] }; });
+  }
+  function lkTitle() {
+    var t = sipVal('lkJudul').trim(); if (t) return t;
+    return { umum: 'Daftar UMKM Binaan', aktif: 'Rekap UMKM Aktif dan Tidak Aktif', verif: 'Rekap UMKM Terverifikasi dan Menunggu Verifikasi', tl: 'Daftar UMKM per Tindak Lanjut Kebutuhan Fasilitasi' }[LK.type];
+  }
+  function lkWilayah() {
+    var al = allowedRw();
+    if (LK.rw.length === al.length) return sipScope() ? al.join(', ') : 'seluruh ' + ALL_RW.length + ' RW';
+    return LK.rw.slice().sort().join(', ');
+  }
+  function lkFilterText() {
+    var p = [], fa = sipVal('lkAktif'), fv = sipVal('lkVerif'), fk = sipVal('lkKlaster'), fs = sipVal('lkSumber');
+    if (fa !== 'ALL') p.push('keaktifan: ' + fa);
+    if (fv !== 'ALL') p.push('verifikasi: ' + fv);
+    if (fk !== 'ALL') p.push('klaster: ' + fk);
+    if (fs !== 'ALL') p.push('sumber: ' + (fs === 'petugas' ? 'pendampingan petugas' : 'pendaftaran mandiri'));
+    if (LK.type === 'tl') { var st = sipVal('lkFuSt'); p.push('status tindak lanjut: ' + (st === 'open' ? 'belum selesai' : st === 'ALL' ? 'semua' : st.toLowerCase())); }
+    return p.join('; ');
+  }
+  function lkGuard() {
+    if (!sipAdmin) return null;
+    if (!LK.rw.length) { showToast('Pilih minimal satu RW.', true); return null; }
+    var sel = lkSelected();
+    if (!sel.length) { showToast('Tidak ada UMKM yang dipilih untuk laporan.', true); return null; }
+    return sel;
+  }
+
+  window.lkExportPdf = function () {
+    var sel = lkGuard(); if (!sel) return;
+    var m = rptMetaSave(), tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    var td = function (v, c) { return '<td' + (c ? ' class="' + c + '"' : '') + '>' + v + '</td>'; };
+    var wa = sipEl('lkWa').checked, tl = LK.type === 'tl', groups = lkGroups(sel), html = '';
+    var nomor = m.nomor ? E(m.nomor) : '.........../.........../Kel.Jatiasih/' + new Date().getFullYear();
+    if (sipEl('lkKop').checked) {
+      html += '<div class="kop"><div class="k1">PEMERINTAH KOTA BEKASI</div><div class="k1">KECAMATAN JATIASIH</div><div class="k2">KELURAHAN JATIASIH</div><div class="k3">' + (m.alamat ? E(m.alamat) : 'Kota Bekasi, Jawa Barat') + '</div></div>';
+    }
+    html += '<div class="jd" style="text-align:center;font-size:13pt;margin-top:0">' + E(lkTitle().toUpperCase()) + '</div>' +
+      '<table class="meta"><tr><td>Nomor</td><td>:</td><td>' + nomor + '</td><td class="tg">Bekasi, ' + tgl + '</td></tr>' +
+      '<tr><td>Wilayah</td><td>:</td><td colspan="2">' + E(lkWilayah()) + '</td></tr>' +
+      (lkFilterText() ? '<tr><td>Filter</td><td>:</td><td colspan="2">' + E(lkFilterText()) + '</td></tr>' : '') +
+      '<tr><td>Jumlah</td><td>:</td><td colspan="2"><b>' + sel.length + '</b> ' + (tl ? 'butir tindak lanjut' : 'usaha') + '</td></tr></table>';
+    if (sipEl('lkRingkas').checked && groups.length > 1) {
+      html += '<div class="jd">Ringkasan</div><table class="rpt-t" style="width:60%"><thead><tr><th style="width:12%">No</th><th>Kelompok</th><th style="width:22%">Jumlah</th></tr></thead><tbody>' +
+        groups.map(function (g, i) { return '<tr>' + td(i + 1, 'c') + td(E(g.name)) + td(g.rows.length, 'c') + '</tr>'; }).join('') +
+        '<tr class="tot">' + td('') + td('Total') + td(sel.length, 'c') + '</tr></tbody></table>';
+    }
+    var n = 0;
+    groups.forEach(function (g, gi) {
+      html += '<div class="jd">' + String.fromCharCode(65 + (gi % 26)) + '. ' + E(g.name) + ' (' + g.rows.length + ')</div>';
+      html += '<table class="rpt-t sm"><thead><tr><th>No</th><th>Nama Usaha</th><th>Pemilik</th><th>RW</th><th>' + (tl ? 'Kebutuhan' : 'Klaster / Kategori') + '</th><th>Alamat</th>' +
+        (tl ? '<th>Dokumen</th><th>Status</th>' : '<th>Omzet</th><th>Verifikasi</th><th>Keaktifan</th>') + (wa ? '<th>WhatsApp</th>' : '') + '</tr></thead><tbody>';
+      g.rows.forEach(function (r, i) {
+        var u = r.u;
+        html += '<tr>' + td(i + 1, 'c') + td(E(u.name)) + td(E(u.owner)) + td(E(u.rw), 'c') +
+          td(tl ? E(NEEDS[r.k].label) : E(klasterOf(u.category)) + ' / ' + E(u.category)) + td(E(u.address)) +
+          (tl ? td(NEEDS[r.k].doc ? E(NEEDS[r.k].short) + ' belum dimiliki' : '-') + td(E(r.st)) : td(E(u.omzet)) + td(E(verifOf(u))) + td(E(aktifOf(u)))) +
+          (wa ? td(E(u.phone)) : '') + '</tr>';
+      });
+      html += '</tbody></table>';
+    });
+    if (sipEl('lkKop').checked) {
+      html += '<div class="ttd"><div>Lurah Jatiasih,</div><div class="sp"></div><div class="nm">' + (m.lurah ? E(m.lurah) : '..............................') + '</div><div>' + (m.nip ? 'NIP. ' + E(m.nip) : 'NIP. ..............................') + '</div></div>';
+    }
+    var box = sipEl('printReport');
+    if (!box) { box = document.createElement('div'); box.id = 'printReport'; document.body.appendChild(box); }
+    box.innerHTML = html;
+    var st = document.createElement('style'); st.id = 'lkPageStyle';
+    st.textContent = '@page { size: A4 ' + sipVal('lkOrient') + '; margin: 15mm 15mm 18mm 15mm; }';
+    document.head.appendChild(st);
+    var prevTitle = document.title;
+    document.title = lkTitle().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '_') + '_' + new Date().toISOString().slice(0, 10);
+    var done = function () { box.innerHTML = ''; document.title = prevTitle; var s = sipEl('lkPageStyle'); if (s) s.remove(); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    setTimeout(function () { window.print(); }, 50);
+  };
+
+  window.lkExportCsv = function () {
+    var sel = lkGuard(); if (!sel) return;
+    var wa = sipEl('lkWa').checked, tl = LK.type === 'tl';
+    var safe = function (v) { var s = String(v == null ? '' : v).replace(/\r?\n/g, ' '); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return s; };
+    var txt = function (v) { var s = String(v == null ? '' : v).trim(); return /^[0-9.\-]+$/.test(s) && s ? '="' + s + '"' : safe(s); };
+    var q = function (v) { var s = String(v == null ? '' : v); return s.indexOf('="') === 0 ? s : '"' + s.replace(/"/g, '""') + '"'; };
+    var head = ['No', 'Kelompok', 'ID', 'Nama Usaha', 'Pemilik', 'RW', 'Klaster', 'Kategori', 'Alamat', 'Omzet', 'Verifikasi', 'Keaktifan', 'Sumber']
+      .concat(tl ? ['Kebutuhan', 'Status Tindak Lanjut'] : []).concat(wa ? ['WhatsApp'] : []);
+    var lines = [], n = 0;
+    lkGroups(sel).forEach(function (g) {
+      g.rows.forEach(function (r) {
+        var u = r.u;
+        lines.push([++n, safe(g.name), safe(u.id), safe(u.name), safe(u.owner), safe(u.rw), safe(klasterOf(u.category)), safe(u.category), safe(u.address), safe(u.omzet), verifOf(u), aktifOf(u), u.source === 'petugas' ? 'Pendampingan Petugas' : 'Mandiri']
+          .concat(tl ? [safe(NEEDS[r.k].label), safe(r.st)] : []).concat(wa ? [txt(u.phone)] : []).map(q).join(','));
+      });
+    });
+    var csv = '\ufeff' + 'sep=,\r\n' + head.map(q).join(',') + '\r\n' + lines.join('\r\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = lkTitle().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  };
+
+  // init saat tab Ekspor dibuka & saat data berubah
+  var prevSwitch = window.switchAdminTab;
+  window.switchAdminTab = function (tab) { prevSwitch.apply(this, arguments); if (tab === 'analisis') lkInit(); };
+  var prevAll = window.sipRenderAll;
+  window.sipRenderAll = function () { prevAll.apply(this, arguments); var p = sipEl('adminPanel-analisis'); if (sipAdmin && p && !p.classList.contains('hidden')) lkInit(); };
+  window.updateKpis = function () { window.sipRenderAll(); };
+})();
 </script>
 
 </body></html>
