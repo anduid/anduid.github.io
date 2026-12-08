@@ -1134,19 +1134,19 @@
             Misi 50% Digitalisasi Perlinsos Jatisampurna!
           </h2>
           <p style="font-size: 0.88rem; opacity: 0.92;" data-i18n="hero_desc">
-            Peringkat 2 se-Kota Bekasi! Mari kejar target minimal 50% cakupan KK (19.674 KK dari 39.348 KK) pada akhir November 2026.
+            Peringkat 3 se-Kota Bekasi (per 4 Des)! Mari kejar target minimal 50% cakupan KK (19.674 KK dari 39.348 KK) pada akhir Desember 2026.
           </p>
 
           <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:16px; flex-wrap:wrap; gap:8px;">
             <div>
               <span style="font-size:0.78rem; opacity:0.85;" data-i18n="total_registered">Data Resmi Baseline (Total KK)</span>
               <div class="font-display" style="font-size:1.85rem; font-weight:700; line-height:1.1;">
-                <span id="heroTotalKK">12.646</span> <span style="font-size:0.95rem; font-weight:500;">/ 39.348 KK</span>
+                <span id="heroTotalKK">15.849</span> <span style="font-size:0.95rem; font-weight:500;">/ 39.348 KK</span>
               </div>
             </div>
             <div style="text-align:right;">
-              <span style="font-size:1.65rem; font-weight:800; color:#FECA57;" id="heroPercent">32,14%</span>
-              <div style="font-size:0.75rem; opacity:0.9;" id="heroRemainingText">Kurang 7.028 KK menuju 50%</div>
+              <span style="font-size:1.65rem; font-weight:800; color:#FECA57;" id="heroPercent">40,28%</span>
+              <div style="font-size:0.75rem; opacity:0.9;" id="heroRemainingText">Kurang 3.825 KK menuju 50%</div>
             </div>
           </div>
 
@@ -1190,7 +1190,7 @@
         <span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;" data-i18n="target_badge">Target Masing-Masing: ≥ 50% KK</span>
       </div>
       <div class="tk-wrap" id="tkBase" role="marquee" aria-label="Data resmi baseline 5 kelurahan"><div class="tk-track" id="tkBaseTrack"></div></div>
-      <div id="baselineBadge" style="font-size:0.74rem;color:var(--text-muted);font-weight:700;margin:6px 0 20px;">Data resmi per 21 November 2026 · diperbarui oleh admin</div>
+      <div id="baselineBadge" style="font-size:0.74rem;color:var(--text-muted);font-weight:700;margin:6px 0 20px;">Data resmi per 5 Desember 2026 · diperbarui oleh admin</div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
         <h2 style="font-size:1.2rem;">✍️ Capaian Inputan Agen</h2>
         <span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">Belum terverifikasi · dihitung dari data terakhir tiap agen</span>
@@ -1814,7 +1814,7 @@
 
   <script>
     /* ==========================================================================
-       1. BILINGUAL DICTIONARY (ID / EN) & BASELINE DATA (21 NOV 2026)
+       1. BILINGUAL DICTIONARY (ID / EN) & BASELINE DATA (5 DES 2026)
        ========================================================================== */
     const I18N = {
       id: {
@@ -1826,7 +1826,7 @@
         tab_monster: "Partner Monster",
         instruksi_no: "Instruksi Wali Kota Bekasi No. 100/135/SETDA.Tapem",
         hero_title: "Misi 50% Digitalisasi Perlinsos Jatisampurna!",
-        hero_desc: "Peringkat 2 se-Kota Bekasi! Mari kejar target minimal 50% cakupan KK (19.674 KK dari 39.348 KK) pada akhir November 2026.",
+        hero_desc: "Peringkat 3 se-Kota Bekasi (per 4 Des)! Mari kejar target minimal 50% cakupan KK (19.674 KK dari 39.348 KK) pada akhir Desember 2026.",
         total_registered: "Data Resmi Baseline (Total KK)",
         btn_customize: "🎨 Ganti Monster",
         kelurahan_progress_title: "📊 Data Resmi (Baseline) 5 Kelurahan",
@@ -1854,7 +1854,7 @@
         tab_monster: "Monster Partner",
         instruksi_no: "Bekasi Mayor Instruction No. 100/135/SETDA.Tapem",
         hero_title: "50% Perlinsos Digitalization Mission!",
-        hero_desc: "Ranked #2 across Bekasi City! Let's achieve at least 50% household coverage (19,674 of 39,348 HH) by end of November 2026.",
+        hero_desc: "Ranked #3 across Bekasi City (as of Dec 4)! Let's achieve at least 50% household coverage (19,674 of 39,348 HH) by end of December 2026.",
         total_registered: "Total Registered Households",
         btn_customize: "🎨 Switch Monster",
         kelurahan_progress_title: "📊 Official Baseline Data – 5 Sub-Districts",
@@ -1875,13 +1875,13 @@
       }
     };
 
-    // Baseline Real Data (21 November 2026)
+    // Baseline Real Data (5 Desember 2026)
     const BASELINE_KELURAHAN = [
-      { name: "Jatirangga", baseKK: 2669, totalKK: 6536, activeAgents: 79, totalAgents: 207 },
-      { name: "Jatiraden", baseKK: 2565, totalKK: 7272, activeAgents: 93, totalAgents: 200 },
-      { name: "Jatiranggon", baseKK: 2798, totalKK: 9505, activeAgents: 128, totalAgents: 287 },
-      { name: "Jatisampurna", baseKK: 3086, totalKK: 10495, activeAgents: 176, totalAgents: 465 },
-      { name: "Jatikarya", baseKK: 1528, totalKK: 5540, activeAgents: 43, totalAgents: 96 }
+      { name: "Jatirangga", baseKK: 3086, totalKK: 6536, activeAgents: 90, totalAgents: 224 },
+      { name: "Jatiraden", baseKK: 3117, totalKK: 7272, activeAgents: 102, totalAgents: 224 },
+      { name: "Jatiranggon", baseKK: 3673, totalKK: 9505, activeAgents: 146, totalAgents: 337 },
+      { name: "Jatisampurna", baseKK: 4046, totalKK: 10495, activeAgents: 192, totalAgents: 514 },
+      { name: "Jatikarya", baseKK: 1927, totalKK: 5540, activeAgents: 58, totalAgents: 118 }
     ];
 
     /* ==========================================================================
@@ -2208,12 +2208,12 @@
         const initialNews = [
           {
             id: "news-1",
-            judul_id: "Instruksi Wali Kota Bekasi No. 100/135/SETDA.Tapem: Target 50% Digitalisasi Perlinsos Akhir November 2026",
-            judul_en: "Bekasi Mayor Instruction No. 100/135/SETDA.Tapem: 50% Perlinsos Digitalization Target by End of Nov 2026",
+            judul_id: "Instruksi Wali Kota Bekasi No. 100/135/SETDA.Tapem: Target 50% Digitalisasi Perlinsos Akhir Desember 2026",
+            judul_en: "Bekasi Mayor Instruction No. 100/135/SETDA.Tapem: 50% Perlinsos Digitalization Target by End of Dec 2026",
             ringkasan_id: "Pemerintah Kota Bekasi menginstruksikan seluruh Camat dan Lurah menggerakkan Pamor, RW/RT, PKK, Dasawisma, dan Karang Taruna mencapai minimal 50% cakupan KK.",
             ringkasan_en: "Bekasi City Government instructs all Sub-District and Village Heads to mobilize Pamor, RW/RT, PKK, Dasawisma, and Karang Taruna to reach at least 50% HH coverage.",
-            konten_id: "Menindaklanjuti Instruksi Wali Kota Bekasi Nomor: 100/135/SETDA.Tapem tentang Percepatan Digitalisasi Perlindungan Sosial (Perlinsos), seluruh jajaran Kecamatan Jatisampurna bersama 5 Kelurahan (Jatisampurna, Jatirangga, Jatikarya, Jatiraden, dan Jatiranggon) melaksanakan pendataan aktif berbasis aplikasi.\n\nTarget strategis yang ditetapkan adalah minimal 50% dari total 39.348 Kepala Keluarga (atau 19.674 KK) telah terdaftar dan terverifikasi pada akhir November 2026.",
-            konten_en: "Following Bekasi Mayor Instruction No. 100/135/SETDA.Tapem on Accelerating Social Protection (Perlinsos) Digitalization, Kecamatan Jatisampurna across all 5 sub-districts is executing active app-based household registration.\n\nThe strategic milestone requires at least 50% of the total 39,348 households (19,674 HH) to be verified by the end of November 2026.",
+            konten_id: "Menindaklanjuti Instruksi Wali Kota Bekasi Nomor: 100/135/SETDA.Tapem tentang Percepatan Digitalisasi Perlindungan Sosial (Perlinsos), seluruh jajaran Kecamatan Jatisampurna bersama 5 Kelurahan (Jatisampurna, Jatirangga, Jatikarya, Jatiraden, dan Jatiranggon) melaksanakan pendataan aktif berbasis aplikasi.\n\nTarget strategis yang ditetapkan adalah minimal 50% dari total 39.348 Kepala Keluarga (atau 19.674 KK) telah terdaftar dan terverifikasi pada akhir Desember 2026.",
+            konten_en: "Following Bekasi Mayor Instruction No. 100/135/SETDA.Tapem on Accelerating Social Protection (Perlinsos) Digitalization, Kecamatan Jatisampurna across all 5 sub-districts is executing active app-based household registration.\n\nThe strategic milestone requires at least 50% of the total 39,348 households (19,674 HH) to be verified by the end of December 2026.",
             kategori: "Instruksi Wali Kota",
             tanggal: "2026-11-21",
             is_read: false,
@@ -2503,7 +2503,7 @@
       const computedKels = BASELINE_KELURAHAN.map((k) => {
         const extra = extraByKel[k.name] || 0;
         const reg = k.baseKK + extra;
-        const pct = (k.baseKK / k.totalKK) * 100;      // data resmi 21 Nov
+        const pct = (k.baseKK / k.totalKK) * 100;      // data resmi 5 Des
         const estPct = (reg / k.totalKK) * 100;        // estimasi + inputan agen
         grandRegistered += reg;
         grandBase += k.baseKK;
@@ -3152,7 +3152,7 @@
       sorted.forEach((a, idx) => {
         text += `${idx + 1}. *${a.nama}* (${a.kelurahan} - ${a.unsur}): *${a.jumlah_kk} KK*\n`;
       });
-      text += `\n🎯 Mari bersama capai target minimal 50% cakupan KK akhir November 2026!`;
+      text += `\n🎯 Mari bersama capai target minimal 50% cakupan KK akhir Desember 2026!`;
       window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank");
     });
 
@@ -3706,7 +3706,7 @@
       return mine.concat(rem);
     }
 
-    let BASELINE_DATE = "2026-11-21";
+    let BASELINE_DATE = "2026-12-05";
     // Newsticker 3D: hanya agen yang capaiannya naik (inc > 0), urut dari kenaikan terbanyak
     // Konfeti: dua kali setiap halaman dibuka (peringkat 1 capaian terbanyak, lalu agen teraktif harian)
     function launchConfetti(ms = 3200) {
