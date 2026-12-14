@@ -1751,6 +1751,13 @@ html:not(.cute-dark) #btn-load-more-feed{background:linear-gradient(135deg,var(-
     width: 34px;
     height: 34px;
   }
+  .piner-loading.hidden,
+  #chat-badge-side.hidden,
+  #p2p-badge-side.hidden,
+  #chat-badge-mobile.hidden,
+  #p2p-badge-mobile.hidden {
+    display: none !important;
+  }
   .piner-mascot-img {
     width: 100%;
     height: 100%;
@@ -1904,7 +1911,7 @@ html:not(.cute-dark) #btn-load-more-feed{background:linear-gradient(135deg,var(-
         <!-- Create post box -->
         <div class="card p-4 mb-5">
           <div class="flex gap-3 items-center">
-            <img alt="" id="feed-avatar" src="" class="avatar w-10 h-10"/>
+            <img alt="" id="feed-avatar" src="/assets/piner/piner-loader.webp" class="avatar w-10 h-10"/>
             <button onclick="openPostModal()" class="flex-1 text-left text-on-surface-muted text-sm px-4 py-3 rounded-full bg-gray-50 hover:bg-gray-100 transition-colors border border-gray-200 font-medium" data-i18n="feed_composer_placeholder">
               Apa yang ingin kamu bagikan?
             </button>
@@ -1947,7 +1954,7 @@ html:not(.cute-dark) #btn-load-more-feed{background:linear-gradient(135deg,var(-
         <input type="file" id="avatar-file-input" accept="image/*" class="hidden" onchange="onAvatarFileSelected(event)"/>
         <div class="max-w-[600px] mx-auto px-4 relative">
           <div class="absolute -top-12 left-4" style="position:relative;">
-            <img alt="" id="profile-avatar" src="" class="avatar w-24 h-24 border-4 border-white shadow"/>
+            <img alt="" id="profile-avatar" src="/assets/piner/piner-loader.webp" class="avatar w-24 h-24 border-4 border-white shadow"/>
             <button id="btn-change-avatar" onclick="triggerAvatarUpload()" class="hidden" style="position:absolute;right:-2px;bottom:-2px;background:rgba(0,0,0,.55);color:#fff;border:none;border-radius:999px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;">
               <span class="material-symbols-outlined" style="font-size:15px;">photo_camera</span>
             </button>
@@ -2938,7 +2945,7 @@ html:not(.cute-dark) #btn-load-more-feed{background:linear-gradient(135deg,var(-
       </button>
     </div>
     <div class="flex gap-3 mb-3">
-      <img alt="" id="post-modal-avatar" src="" class="avatar w-10 h-10 mt-0.5"/>
+      <img alt="" id="post-modal-avatar" src="/assets/piner/piner-loader.webp" class="avatar w-10 h-10 mt-0.5"/>
       <textarea id="post-content" rows="4" placeholder="Apa yang ingin kamu bagikan hari ini?" data-i18n-placeholder="post_modal_ph"></textarea>
     </div>
     <p class="text-xs text-on-surface-muted mb-3" style="margin-top:-8px" data-i18n="post_modal_yt_hint">Tempel link YouTube di teks untuk otomatis di-embed sebagai video yang bisa diputar.</p>
@@ -8344,10 +8351,7 @@ function switchProfileTab(t) {
   const el = document.getElementById('ptab-' + t);
   if (el) el.classList.add('active');
 }
-async function loadProfile() { return _loadProfileOrig(); });
-  document.querySelectorAll('[id^="nav-"][id$="-side"]').forEach(el => el.classList.remove('active'));
-  const m = document.getElementById('nav-monster-side'); if (m) m.classList.add('active');
-}
+async function loadProfile() { return _loadProfileOrig(); }
 
 // ======= EDIT PROFILE =======
 function openEditProfileModal() {
