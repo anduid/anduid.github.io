@@ -1,0 +1,75 @@
+/* ============================================================
+   Piner Loader — animasi loading maskot Pesaner (andu OS)
+   Pakai:  <span class="piner-loader"></span>
+   Ukuran: pl-xs (26px) · pl-sm (40px) · pl-md (56px) · (bawaan 64px) · pl-lg (88px)
+   Dengan teks:
+     <div class="piner-loading"><span class="piner-loader pl-md"></span><span>Memuat…</span></div>
+   Gambar dirujuk relatif terhadap berkas CSS ini, jadi aman di base path mana pun.
+   ============================================================ */
+.piner-loader{
+  --pl:64px;
+  position:relative;display:inline-block;flex:none;vertical-align:middle;
+  width:var(--pl);height:var(--pl);border:0!important;
+  background:url("piner-loader.webp") center/contain no-repeat;
+  transform-origin:50% 96%;will-change:transform;
+  animation:pl-bob .55s ease-in-out infinite alternate,pl-sway .85s ease-in-out infinite alternate;
+}
+.piner-loader.pl-xs{--pl:26px}
+.piner-loader.pl-sm{--pl:40px}
+.piner-loader.pl-md{--pl:56px}
+.piner-loader.pl-lg{--pl:88px}
+
+/* mata berkedip */
+.piner-loader::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+  background:
+    radial-gradient(circle calc(var(--pl)*.062) at 38.15% 42.4%,#f0f1f5 78%,transparent),
+    radial-gradient(circle calc(var(--pl)*.062) at 61.85% 42.4%,#c6c8d0 78%,transparent);
+  animation:pl-blink 2.4s infinite;
+}
+/* pipi merona berdenyut */
+.piner-loader::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse calc(var(--pl)*.04) calc(var(--pl)*.025) at 35.6% 48.6%,rgba(255,120,150,.7),transparent),
+    radial-gradient(ellipse calc(var(--pl)*.04) calc(var(--pl)*.025) at 64.4% 48.6%,rgba(255,120,150,.7),transparent);
+  animation:pl-blush .55s ease-in-out infinite alternate;
+}
+
+/* pembungkus: maskot + teks */
+.piner-loading{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  padding:24px 12px;text-align:center;
+}
+.piner-loading.row{flex-direction:row;gap:10px}
+
+@keyframes pl-bob{
+  from{translate:0 0;scale:1.05 .94}
+  to{translate:0 -10%;scale:.97 1.04}
+}
+@keyframes pl-sway{from{rotate:-4deg}to{rotate:4deg}}
+@keyframes pl-blink{0%,80%,100%{opacity:0}84%,90%{opacity:1}94%{opacity:0}}
+@keyframes pl-blush{from{opacity:.45}to{opacity:1}}
+
+@media (prefers-reduced-motion:reduce){
+  .piner-loader,.piner-loader::before,.piner-loader::after{animation:none}
+}
+
+
+/* ===== v6.14: pil "Memuat…" bersama (PinerBusy) + mode ringan ===== */
+.piner-busy{
+  position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:2147483000;
+  display:flex;align-items:center;gap:8px;padding:6px 16px 6px 10px;border-radius:99px;
+  background:rgba(15,19,32,.92);color:#fff;font:600 12.5px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;
+  box-shadow:0 8px 24px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);
+  transform:translate(-50%,14px);opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .18s ease,transform .18s ease,visibility 0s linear .18s;
+}
+.piner-busy.on{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s}
+.piner-busy:not(.on) .piner-loader{animation:none}
+html[data-theme="light"] .piner-busy{background:rgba(255,255,255,.96);color:#0f172a;border-color:rgba(15,23,42,.12)}
+/* HP ringan: cukup satu animasi, tanpa lapisan mata/pipi */
+html[data-perf="low"] .piner-loader{will-change:auto;animation:pl-bob .7s ease-in-out infinite alternate}
+html[data-perf="low"] .piner-loader::before,html[data-perf="low"] .piner-loader::after{display:none}
+/* hemat baterai saat aplikasi tidak terlihat */
+html.paused .piner-loader,html.paused .piner-loader::before,html.paused .piner-loader::after{animation-play-state:paused}
