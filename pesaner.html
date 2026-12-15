@@ -1755,6 +1755,161 @@ html:not(.cute-dark) #btn-load-more-feed{background:linear-gradient(135deg,var(-
   }
 })();
 </script>
+<style id="wa-upgrade-css">
+/* =====================================================================
+   WA-style upgrade: menu ⋮, balas/reaksi/teruskan, laman Telepon
+   ===================================================================== */
+:root{--wa-pop-bg:#ffffff;--wa-pop-ink:#1E1B4B;--wa-pop-sub:#6b6790;--wa-pop-line:rgba(30,27,75,.14);--wa-pop-hover:rgba(139,92,246,.12);--wa-accent:#D93876;--wa-quote-bg:rgba(0,0,0,.09);--wa-chip-bg:#ffffff;--wa-chip-ink:#1E1B4B;--tp-ok:#16a34a;--tp-bad:#ef4444}
+html.cute-dark{--wa-pop-bg:#2b2060;--wa-pop-ink:#ffffff;--wa-pop-sub:#bdb6ea;--wa-pop-line:rgba(255,255,255,.18);--wa-pop-hover:rgba(255,255,255,.13);--wa-accent:#FF7DB3;--wa-quote-bg:rgba(0,0,0,.24);--wa-chip-bg:#34286f;--wa-chip-ink:#ffffff}
+
+/* --- header: avatar & musik pindah ke menu ⋮ --- */
+html body #header-avatar,html body #pn-hbtn{display:none!important}
+
+/* --- navigasi lama dipindah ke menu ⋮ (elemen tetap ada di DOM agar skrip lama tidak error) --- */
+html body #nav-feed-side,html body #nav-journal-side,html body #nav-finance-side,html body #nav-p2p-side,html body #app-main aside .mt-auto{display:none!important}
+html body #mnav-feed,html body #mnav-journal,html body #mnav-finance,html body #mnav-p2p,html body #app-main nav.fixed>button[onclick="handleLogout()"]{display:none!important}
+html body #mnav-chat,html body #mnav-telepon{flex:1 1 0;min-width:0}
+#mnav-telepon{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 12px;position:relative}
+#mnav-chat.wa-on span,#mnav-telepon.wa-on span{color:#FFB800!important;font-weight:800}
+#mnav-chat.wa-on .material-symbols-outlined,#mnav-telepon.wa-on .material-symbols-outlined{font-variation-settings:'FILL' 1}
+
+/* --- menu ⋮ --- */
+#wa-menu-back{position:fixed;inset:0;z-index:104;display:none}
+#wa-menu{position:fixed;top:54px;right:8px;z-index:105;width:250px;max-width:calc(100vw - 16px);background:var(--wa-pop-bg);color:var(--wa-pop-ink);border:1px solid var(--wa-pop-line);border-radius:18px;box-shadow:0 18px 44px -12px rgba(0,0,0,.55);padding:6px;display:none;transform-origin:top right;max-height:calc(100dvh - 70px);overflow-y:auto}
+#wa-menu.open,#wa-menu-back.open{display:block}
+#wa-menu.open{animation:waPop .14s ease-out}
+@keyframes waPop{from{opacity:0;transform:scale(.92)}}
+.wa-mhead{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px 10px;border:0;background:none;color:inherit;text-align:left;cursor:pointer;border-radius:12px}
+.wa-mhead:hover{background:var(--wa-pop-hover)}
+.wa-mhead img{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none}
+.wa-mhead b{display:block;font-size:14px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-mhead small{display:block;font-size:12px;color:var(--wa-pop-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-mi{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:12px;font-weight:700;font-size:14px;text-align:left;color:inherit;background:none;border:0;cursor:pointer}
+.wa-mi:hover,.wa-mi:active{background:var(--wa-pop-hover)}
+.wa-mi .material-symbols-outlined{font-size:21px;opacity:.85}
+.wa-mi.danger{color:#ef4444}
+.wa-mi .wa-mb{margin-left:auto;background:#F59E0B;color:#fff;border-radius:999px;font-size:10px;min-width:17px;height:17px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center}
+.wa-msep{height:1px;background:var(--wa-pop-line);margin:4px 8px}
+
+/* --- balas / reaksi / aksi pesan --- */
+.chat-bubble-wrap{position:relative}
+.chat-bubble-row{touch-action:pan-y;-webkit-touch-callout:none}
+.wa-quote{display:block;border-left:4px solid var(--wa-accent);background:var(--wa-quote-bg);border-radius:8px;padding:5px 9px;margin:0 0 6px;cursor:pointer;max-width:100%;overflow:hidden;text-align:left;min-width:120px}
+.wa-quote b{display:block;font-size:12px;line-height:1.3;color:var(--wa-accent);font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-quote span{display:block;font-size:12.5px;line-height:1.35;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-bubble.sticker .wa-quote{background:var(--wa-chip-bg);color:var(--wa-chip-ink)}
+.wa-reacts{display:flex;flex-wrap:wrap;gap:4px;margin:-7px 6px 2px;position:relative;z-index:1}
+.chat-bubble-row.me .wa-reacts{justify-content:flex-end}
+.wa-react{display:inline-flex;align-items:center;gap:3px;background:var(--wa-chip-bg);color:var(--wa-chip-ink);border:1px solid var(--wa-pop-line);border-radius:999px;padding:0 7px;font-size:14px;line-height:21px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.22)}
+.wa-react small{font-size:11px;font-weight:800}
+.wa-react.mine{border-color:var(--wa-accent);box-shadow:0 0 0 1px var(--wa-accent),0 2px 6px rgba(0,0,0,.22)}
+.wa-more{position:absolute;top:3px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:#fff;display:none;place-items:center;cursor:pointer;z-index:2;padding:0}
+.wa-more .material-symbols-outlined{font-size:18px}
+@media (hover:hover){.chat-bubble-wrap:hover>.wa-more{display:grid}}
+.wa-sel>.chat-bubble-wrap>.chat-bubble{outline:2px solid var(--wa-accent);outline-offset:2px}
+.wa-flash>.chat-bubble-wrap>.chat-bubble{animation:waFlash 1.2s}
+@keyframes waFlash{0%,60%{box-shadow:0 0 0 4px var(--wa-accent)}100%{box-shadow:0 0 0 0 transparent}}
+#wa-pop-back{position:fixed;inset:0;z-index:106;background:rgba(10,8,30,.4);display:none}
+#wa-pop{position:fixed;z-index:107;display:none;flex-direction:column;gap:8px;width:min(300px,calc(100vw - 24px))}
+#wa-pop-back.open{display:block}
+#wa-pop.open{display:flex;animation:waPop .14s ease-out}
+.wa-emos{display:flex;align-items:center;justify-content:space-between;background:var(--wa-pop-bg);border:1px solid var(--wa-pop-line);border-radius:999px;padding:5px 7px;box-shadow:0 12px 30px -10px rgba(0,0,0,.55)}
+.wa-emos button{font-size:25px;width:40px;height:40px;border-radius:50%;background:none;border:0;cursor:pointer;line-height:1;color:var(--wa-pop-ink);transition:transform .12s}
+.wa-emos button:active{transform:scale(1.3)}
+.wa-emos button.on{background:var(--wa-pop-hover)}
+.wa-emos .wa-plus .material-symbols-outlined{font-size:24px;vertical-align:middle}
+.wa-acts{background:var(--wa-pop-bg);border:1px solid var(--wa-pop-line);border-radius:16px;padding:4px;box-shadow:0 12px 30px -10px rgba(0,0,0,.55)}
+.wa-replybar{position:absolute;left:0;right:0;bottom:100%;display:none;align-items:center;gap:10px;padding:8px 12px;background:var(--wa-pop-bg);color:var(--wa-pop-ink);border:1px solid var(--wa-pop-line);border-bottom:0;border-radius:14px 14px 0 0}
+.wa-replybar.show{display:flex}
+.wa-rb-body{flex:1;min-width:0;border-left:4px solid var(--wa-accent);padding-left:8px}
+.wa-rb-body b{display:block;font-size:12px;color:var(--wa-accent);font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-rb-body span{display:block;font-size:13px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-rb-x{width:30px;height:30px;border-radius:50%;border:0;background:var(--wa-pop-hover);color:inherit;cursor:pointer;display:grid;place-items:center;flex:none}
+#chat-thread-view.wa-reply-on #chat-messages,#group-thread-view.wa-reply-on #group-messages{padding-bottom:68px}
+
+/* --- teruskan pesan --- */
+#wa-fwd{position:fixed;inset:0;z-index:108;background:rgba(10,8,30,.55);display:none;align-items:flex-end;justify-content:center}
+#wa-fwd.open{display:flex}
+.wa-fwd-box{width:100%;max-width:520px;max-height:86dvh;display:flex;flex-direction:column;background:var(--wa-pop-bg);color:var(--wa-pop-ink);border-radius:22px 22px 0 0;border:1px solid var(--wa-pop-line);animation:waUp .2s ease-out}
+@media(min-width:640px){#wa-fwd{align-items:center}.wa-fwd-box{border-radius:22px;max-height:80dvh}}
+@keyframes waUp{from{transform:translateY(40px);opacity:.4}}
+.wa-fwd-head{display:flex;align-items:center;gap:8px;padding:14px 14px 8px}
+.wa-fwd-head h3{flex:1;font-size:16px;font-weight:800;margin:0}
+.wa-fwd-q{margin:0 14px 8px;padding:7px 10px;border-left:4px solid var(--wa-accent);background:var(--wa-quote-bg);border-radius:8px;font-size:13px;opacity:.95;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-fwd-search{margin:0 14px 8px;display:block;width:calc(100% - 28px);border-radius:999px;border:1px solid var(--wa-pop-line);background:var(--wa-pop-hover);color:inherit;padding:9px 14px;font-size:15px;outline:0}
+.wa-fwd-list{flex:1;overflow-y:auto;padding:0 8px 8px;min-height:140px}
+.wa-fwd-row{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border-radius:14px;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
+.wa-fwd-row:hover{background:var(--wa-pop-hover)}
+.wa-fwd-row img,.wa-fwd-row .wa-gav{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none}
+.wa-gav{display:grid;place-items:center;background:#7C5CFF;color:#fff}
+.wa-fwd-row b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-fwd-row small{display:block;font-size:12px;color:var(--wa-pop-sub)}
+.wa-fwd-row .wa-chk{margin-left:auto;width:24px;height:24px;border-radius:50%;border:2px solid var(--wa-pop-line);display:grid;place-items:center;flex:none;color:transparent}
+.wa-fwd-row.sel .wa-chk{background:var(--wa-accent);border-color:var(--wa-accent);color:#fff}
+.wa-fwd-foot{display:flex;align-items:center;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--wa-pop-line)}
+.wa-fwd-foot span{flex:1;font-size:13px;color:var(--wa-pop-sub)}
+.wa-btn{border:0;border-radius:999px;padding:10px 18px;font-weight:800;font-size:14px;cursor:pointer;background:var(--wa-accent);color:#fff}
+.wa-btn:disabled{opacity:.45;cursor:default}
+.wa-btn.ghost{background:var(--wa-pop-hover);color:inherit}
+.wa-empty{text-align:center;padding:28px 12px;color:var(--wa-pop-sub);font-size:13px}
+
+/* --- laman Telepon --- */
+#tab-telepon{--tp-surf:rgba(255,255,255,.14);--tp-surf2:rgba(255,255,255,.2);--tp-line:rgba(255,255,255,.2);--tp-tx:#fff;--tp-sub:#c9c3f2;color:var(--tp-tx)}
+html:not(.cute-dark) #tab-telepon{--tp-surf:rgba(255,255,255,.85);--tp-surf2:rgba(139,92,246,.12);--tp-line:rgba(30,27,75,.12);--tp-tx:#1E1B4B;--tp-sub:#6b6790}
+#tab-telepon .tp-title{font-size:20px;font-weight:900;color:var(--tp-tx)}
+.tp-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:var(--tp-surf);border:1px solid var(--tp-line);color:var(--tp-tx);font-size:12px;cursor:pointer;max-width:48vw}
+.tp-chip .tp-mono{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+#rtcDot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+#rtcDot.dot-online{background:var(--tp-ok);box-shadow:0 0 8px var(--tp-ok)}
+#rtcDot.dot-offline{background:#f59e0b}
+.tp-ic{width:38px;height:38px;border-radius:50%;border:0;background:transparent;color:var(--tp-tx);display:inline-grid;place-items:center;cursor:pointer;flex:none;text-decoration:none}
+.tp-ic:active,.tp-ic:hover{background:var(--tp-surf2)}
+.tp-ic.green{color:var(--tp-ok)}
+.tp-pane{display:none}
+.tp-pane.on{display:block}
+.tp-search{display:flex;align-items:center;gap:6px;background:var(--tp-surf);border:1px solid var(--tp-line);border-radius:999px;padding:2px 4px 2px 14px;margin-bottom:10px}
+.tp-search input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--tp-tx);font-size:16px;padding:9px 0;box-shadow:none}
+.tp-search input::placeholder{color:var(--tp-sub)}
+.tp-sub{font-size:12px;color:var(--tp-sub)}
+.tp-sec{font-size:12px;font-weight:800;color:var(--tp-sub);margin:14px 4px 6px}
+.tp-list{background:var(--tp-surf);border:1px solid var(--tp-line);border-radius:18px;overflow:hidden}
+.tp-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--tp-line);flex-wrap:wrap;cursor:pointer}
+.tp-row:last-child{border-bottom:0}
+.tp-av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px;flex:none}
+.tp-main{flex:1;min-width:0}
+.tp-name{font-weight:800;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-name.miss{color:var(--tp-bad)}
+.tp-rsub{font-size:12px;color:var(--tp-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-rexp{display:none;width:100%;gap:6px;flex-wrap:wrap;padding:2px 0 4px 54px}
+.tp-row.open .tp-rexp{display:flex}
+.tp-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--tp-line);background:var(--tp-surf2);color:var(--tp-tx);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none}
+.tp-btn.pri{background:var(--c-amber,#FFB800);border-color:transparent;color:#091A4B}
+.tp-btn .material-symbols-outlined{font-size:18px}
+.tp-empty{text-align:center;padding:30px 12px;color:var(--tp-sub);font-size:13px}
+.tp-hdr{display:flex;align-items:center;justify-content:space-between;margin:0 4px 8px}
+.tp-hdr h3{margin:0;font-size:16px;font-weight:800}
+.tp-link{background:none;border:0;color:var(--c-amber,#FFB800);font-weight:800;font-size:13px;cursor:pointer}
+.tp-card{background:var(--tp-surf);border:1px solid var(--tp-line);border-radius:18px;padding:14px;margin-bottom:10px}
+.tp-card h4{margin:0 0 4px;font-size:15px;font-weight:800}
+.tp-card p{margin:0 0 10px}
+.tp-dir{font-weight:900;margin-right:4px}
+.tp-dir.in{color:var(--tp-ok)}.tp-dir.out{color:#38BDF8}.tp-dir.miss{color:var(--tp-bad)}
+.tp-dial{background:var(--tp-surf);border:1px solid var(--tp-line);border-radius:18px;padding:14px;text-align:center;margin-bottom:10px}
+.tp-dial input{width:100%;background:transparent;border:0;outline:0;text-align:center;font-size:28px;font-weight:700;color:var(--tp-tx);letter-spacing:.04em;box-shadow:none}
+.tp-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:0 auto 14px}
+.tp-keys button{aspect-ratio:1.5/1;border-radius:20px;border:1px solid var(--tp-line);background:var(--tp-surf);color:var(--tp-tx);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.tp-keys button b{font-size:22px}
+.tp-keys button span{font-size:9px;letter-spacing:.14em;color:var(--tp-sub);min-height:11px}
+.tp-keys button:active{background:var(--tp-surf2)}
+.tp-dialact{display:flex;justify-content:center;align-items:center;gap:22px}
+.tp-callbtn{width:64px;height:64px;border-radius:50%;background:#1fae5a;color:#fff;display:grid;place-items:center;text-decoration:none}
+.tp-sheet-in{max-width:420px;width:calc(100% - 24px);padding:20px;color:var(--tp-tx)}
+.tp-inp{display:block;width:100%;margin:0 0 10px;border-radius:14px;border:1px solid var(--tp-line);background:var(--tp-surf2);color:var(--tp-tx);padding:11px 14px;font-size:16px;outline:0}
+#tp-add-in{background:var(--wa-pop-bg);color:var(--wa-pop-ink);border-radius:22px;border:1px solid var(--wa-pop-line);--tp-line:var(--wa-pop-line);--tp-surf2:var(--wa-pop-hover);--tp-tx:var(--wa-pop-ink)}
+#tp-add-in h3{margin:0 0 12px;font-size:17px;font-weight:800}
+
+</style>
 </head>
 <body class="text-on-surface">
 <script type="module">
@@ -1851,6 +2006,7 @@ html:not(.cute-dark) #btn-load-more-feed{background:linear-gradient(135deg,var(-
         <button id="pn-hs-btn" class="sfx-btn" title="Cari" aria-label="Cari" onclick="openNewChatModal()"><i class="fa-solid fa-magnifying-glass"></i></button>
         <button id="pn-hbtn" class="sfx-btn" title="Musik" aria-label="Musik" onclick="PN.power()">🎵</button>
         <button id="sfx-btn" class="sfx-btn" title="Sound FX" onclick="toggleSfx()"><i class="fa-solid fa-volume-high" id="sfx-icon"></i></button>
+        <button id="wa-menu-btn" class="sfx-btn" title="Menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false" onclick="waToggleMenu(event)"><i class="fa-solid fa-ellipsis-vertical"></i></button>
         <img alt="" id="header-avatar" src="data:image/svg+xml;charset=utf-8,%3Csvg viewBox='-12 -2 224 214' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='-12' y='-2' width='224' height='214' fill='%232A66F6'/%3E%3Ccircle cx='100' cy='115' r='65' fill='%23FFC837'/%3E%3Ccircle cx='75' cy='105' r='11' fill='%231E293B'/%3E%3Ccircle cx='125' cy='105' r='11' fill='%231E293B'/%3E%3C/svg%3E" class="avatar w-8 h-8 cursor-pointer" onclick="goToOwnProfile()"/>
       </div>
     </div>
@@ -1868,6 +2024,9 @@ html:not(.cute-dark) #btn-load-more-feed{background:linear-gradient(135deg,var(-
       <div class="nav-link" id="nav-chat-side" onclick="switchTab('chat')" style="position:relative;">
         <span class="material-symbols-outlined text-lg">chat</span> <span data-i18n="nav_chat">Chat</span>
         <span id="chat-badge-side" class="hidden" style="position:absolute; right:10px; top:8px; background:#EF4444; color:#fff; font-size:10px; font-weight:700; min-width:16px; height:16px; border-radius:999px; display:flex; align-items:center; justify-content:center; padding:0 4px;">0</span>
+      </div>
+      <div class="nav-link" id="nav-telepon-side" onclick="switchTab('telepon')">
+        <span class="material-symbols-outlined text-lg">call</span> <span>Telepon</span>
       </div>
       <div class="nav-link" id="nav-journal-side" onclick="switchTab('journal')">
         <span class="material-symbols-outlined text-lg">edit_note</span> <span data-i18n="nav_journal">Jurnal</span>
@@ -2420,6 +2579,88 @@ html:not(.cute-dark) #btn-load-more-feed{background:linear-gradient(135deg,var(-
       </div>
 
       <!-- ===== CHAT TAB ===== -->
+<!-- ===== TELEPON (diadaptasi dari app Telepon andu OS) ===== -->
+<div id="tab-telepon" class="hidden max-w-[600px] mx-auto px-3 py-6">
+  <div class="flex justify-between items-center mb-4 gap-2">
+    <h2 class="tp-title">Telepon</h2>
+    <div class="flex items-center gap-1">
+      <button type="button" class="tp-chip" onclick="telCopyId()" title="Ketuk untuk menyalin ID telepon"><span id="rtcDot" class="dot-offline"></span><span id="myCallId" class="tp-mono">Menyiapkan…</span></button>
+      <button type="button" class="tp-ic" onclick="telTab('settings')" aria-label="Pengaturan telepon"><span class="material-symbols-outlined">more_vert</span></button>
+    </div>
+  </div>
+  <div class="pn-types" id="tel-tabs">
+    <button type="button" data-k="contacts" class="on" onclick="telTab('contacts')">👥 Kontak</button>
+    <button type="button" data-k="logs" onclick="telTab('logs')">🕘 Terbaru</button>
+    <button type="button" data-k="orang" onclick="telTab('orang')">➕ Tambah kontak</button>
+  </div>
+
+  <section class="tp-pane on" id="tp-pane-contacts">
+    <div class="tp-search">
+      <span class="material-symbols-outlined" style="color:var(--tp-sub)">search</span>
+      <input id="tp-csearch" placeholder="Cari nama teman" aria-label="Cari nama teman" autocomplete="off" oninput="telOnSearch(this.value)">
+      <button type="button" class="tp-ic" onclick="telOpenAdd()" aria-label="Tambah kontak"><span class="material-symbols-outlined">add</span></button>
+    </div>
+    <p class="tp-sub" style="margin:2px 4px 8px">Ketik minimal 3 huruf nama teman, lalu ketuk tombol telepon atau video.</p>
+    <div id="tp-usersearch"></div>
+    <div class="tp-sec"><span id="tp-ccount">0</span> kontak</div>
+    <div id="tp-clist"></div>
+  </section>
+
+  <section class="tp-pane" id="tp-pane-logs">
+    <div class="tp-hdr"><h3>Terbaru <span class="tp-sub">(<span id="tp-lcount">0</span>)</span></h3><button type="button" class="tp-link" onclick="telClearLogs()">Bersihkan</button></div>
+    <div id="tp-llist"></div>
+  </section>
+
+  <section class="tp-pane" id="tp-pane-orang">
+    <div class="tp-search"><input id="tp-osearch" placeholder="Cari nama orang" aria-label="Cari nama orang" autocomplete="off" oninput="telOrangSearch()"></div>
+    <div id="tp-olist"></div>
+  </section>
+
+  <section class="tp-pane" id="tp-pane-keypad">
+    <button type="button" class="tp-link" onclick="telTab('contacts')" style="margin-bottom:6px">‹ Kembali</button>
+    <div class="tp-hdr"><h3>Telepon pulsa</h3></div>
+    <p class="tp-sub" style="margin:0 4px 8px">Memakai pulsa dari operator HP Anda. Untuk telepon gratis, cari nama teman di Kontak.</p>
+    <div class="tp-dial"><input id="tp-dial" type="tel" inputmode="none" autocomplete="off" placeholder="." oninput="telSyncDial()" aria-label="Nomor telepon"></div>
+    <div class="tp-keys">
+      <button type="button" onclick="telDigit('1')"><b>1</b><span></span></button>
+      <button type="button" onclick="telDigit('2')"><b>2</b><span>ABC</span></button>
+      <button type="button" onclick="telDigit('3')"><b>3</b><span>DEF</span></button>
+      <button type="button" onclick="telDigit('4')"><b>4</b><span>GHI</span></button>
+      <button type="button" onclick="telDigit('5')"><b>5</b><span>JKL</span></button>
+      <button type="button" onclick="telDigit('6')"><b>6</b><span>MNO</span></button>
+      <button type="button" onclick="telDigit('7')"><b>7</b><span>PQRS</span></button>
+      <button type="button" onclick="telDigit('8')"><b>8</b><span>TUV</span></button>
+      <button type="button" onclick="telDigit('9')"><b>9</b><span>WXYZ</span></button>
+      <button type="button" onclick="telDigit('*')"><b>*</b><span></span></button>
+      <button type="button" onclick="telDigit('0')"><b>0</b><span>+</span></button>
+      <button type="button" onclick="telDigit('#')"><b>#</b><span></span></button>
+    </div>
+    <div class="tp-dialact">
+      <a class="tp-ic" id="tp-wa" href="https://wa.me/" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" onclick="telLog('WhatsApp')"><span class="material-symbols-outlined">chat</span></a>
+      <a class="tp-callbtn" id="tp-tel" href="#" aria-label="Panggil" onclick="telLog('Perangkat (tel:)')"><span class="material-symbols-outlined" style="font-size:30px">call</span></a>
+      <button type="button" class="tp-ic" onclick="telBackspace()" aria-label="Hapus"><span class="material-symbols-outlined">backspace</span></button>
+    </div>
+  </section>
+
+  <section class="tp-pane" id="tp-pane-settings">
+    <button type="button" class="tp-link" onclick="telTab('contacts')" style="margin-bottom:6px">‹ Kembali</button>
+    <div class="tp-hdr"><h3>Pengaturan Telepon</h3></div>
+    <div class="tp-card"><h4>Telepon pulsa</h4><p class="tp-sub">Tombol angka untuk menelepon nomor HP. Memakai pulsa.</p><button type="button" class="tp-btn" onclick="telTab('keypad')"><span class="material-symbols-outlined">dialpad</span>Buka keypad</button></div>
+    <div class="tp-card"><h4>ID Telepon</h4><p class="tp-sub">Bagikan ID ini agar orang lain bisa menelepon Anda gratis lewat Pesaner.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="tp-btn" onclick="telCopyId()">Salin ID</button><button type="button" class="tp-btn" onclick="telShareLink()">Bagikan link</button></div></div>
+    <div class="tp-card"><h4>Kontak</h4><p class="tp-sub">Cadangkan atau pindahkan kontak telepon Anda.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="tp-btn" onclick="telExport()">Ekspor .vcf</button><label class="tp-btn" style="cursor:pointer">Impor .vcf<input type="file" accept=".vcf,text/vcard" style="display:none" onchange="telImport(this)"></label></div></div>
+  </section>
+
+  <div id="tp-add-sheet" class="modal-overlay hidden" onclick="if(event.target===this)telCloseAdd()">
+    <div id="tp-add-in" class="tp-sheet-in">
+      <h3>Kontak baru</h3>
+      <input id="tp-n" class="tp-inp" placeholder="Nama lengkap" autocomplete="off">
+      <input id="tp-p" class="tp-inp" type="tel" placeholder="Nomor HP (08xx…)" autocomplete="off">
+      <input id="tp-u" class="tp-inp" placeholder="Username Pesaner (opsional)" autocomplete="off">
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="wa-btn ghost" onclick="telCloseAdd()">Batal</button><button type="button" class="wa-btn" onclick="telSaveNew()">Simpan</button></div>
+    </div>
+  </div>
+</div>
+
       <div id="tab-chat" class="hidden max-w-[600px] mx-auto px-3 py-6">
         <!-- List View -->
         <div id="chat-list-view">
@@ -3242,6 +3483,10 @@ html:not(.cute-dark) #btn-load-more-feed{background:linear-gradient(135deg,var(-
       <span class="material-symbols-outlined text-on-surface-muted">chat</span>
       <span id="chat-badge-mobile" class="hidden" style="position:absolute; top:-2px; right:6px; background:#EF4444; color:#fff; font-size:9px; font-weight:700; min-width:14px; height:14px; border-radius:999px; display:flex; align-items:center; justify-content:center; padding:0 3px;">0</span>
       <span class="text-[10px] font-semibold text-on-surface-muted" data-i18n="nav_chat">Chat</span>
+    </button>
+    <button onclick="switchTab('telepon')" class="flex flex-col items-center gap-0.5 px-3 py-1" id="mnav-telepon">
+      <span class="material-symbols-outlined text-on-surface-muted">call</span>
+      <span class="text-[10px] font-semibold text-on-surface-muted">Telepon</span>
     </button>
     <button onclick="switchTab('journal')" class="flex flex-col items-center gap-0.5 px-3 py-1" id="mnav-journal">
       <span class="material-symbols-outlined text-on-surface-muted">edit_note</span>
@@ -5627,7 +5872,7 @@ function switchTab(tab) {
       if (tab !== 'chat') localStorage.removeItem('pesaner_last_chat_' + currentUser.username);
     }
   } catch (e) {}
-  ['feed','profile','admin','chat','journal','finance','p2p'].forEach(t => {
+  ['feed','profile','admin','chat','journal','finance','p2p','telepon'].forEach(t => {
     document.getElementById('tab-'+t).classList.toggle('hidden', t !== tab);
   });
   // Update sidebar active
@@ -5646,6 +5891,7 @@ function switchTab(tab) {
   if (tab === 'journal') loadJournal();
   if (tab === 'finance') renderFinanceLockState();
   if (tab === 'p2p') initP2pTab();
+  if (tab === 'telepon' && typeof telInit === 'function') { telInit(); telTab('contacts'); }
 }
 
 // Profil siapa yang sedang dilihat. null = profil sendiri.
@@ -7125,6 +7371,7 @@ async function pollNewChatMessages() {
       const fresh = latestById[m.id];
       if (fresh) {
         if (m.read !== fresh.read) { m.read = fresh.read; changed = true; }
+        if ((m.reactionsJson || '') !== (fresh.reactionsJson || '')) { m.reactionsJson = fresh.reactionsJson || ''; changed = true; }
         if (fresh.viewOnceState && m.viewOnceState !== fresh.viewOnceState) { m.viewOnceState = fresh.viewOnceState; changed = true; }
         if (m.status !== 'sent') { m.status = 'sent'; changed = true; }
       }
@@ -7287,9 +7534,9 @@ function renderChatMessages() {
     const type = m.type || 'text';
     const mediaTypes = ['image', 'video', 'document', 'audio', 'voice', 'contact'];
     const bubbleClass = ((mediaTypes.includes(type) || isLocMsg(m)) ? ' media' : '') + (isStickerMsg(m) ? ' sticker' : '');
-    return `<div class="chat-bubble-row ${isMe ? 'me' : 'them'}">
+    return `<div class="chat-bubble-row ${isMe ? 'me' : 'them'}" data-mid="${escHtml(String(m.id))}">
       <div class="chat-bubble-wrap">
-        <div class="chat-bubble ${isMe ? 'me' : 'them'}${bubbleClass}">${chatBubbleContent(m)}</div>
+        <div class="chat-bubble ${isMe ? 'me' : 'them'}${bubbleClass}">${waReplyQuote(m)}${chatBubbleContent(m)}</div>${waAfterBubble(m)}
         <div class="chat-bubble-time ${isMe ? 'me' : 'them'}">
           <span>${formatDateTime(m.createdAt)}</span>
           ${isMe ? chatStatusHtml(m) : ''}
@@ -7377,6 +7624,7 @@ async function pollNewGroupMessages() {
   try {
     const res = await apiCall('getGroupMessages', { groupId: activeGroupId, username: currentUser.username, offset: 0, limit: CHAT_PAGE_SIZE });
     const latest = res.messages || [];
+    const waReactChanged = (typeof waSyncReactions === 'function') ? waSyncReactions(groupMessages, latest) : false;
     const knownIds = new Set(groupMessages.map(m => m.id));
     const newOnes = latest.filter(m => !knownIds.has(m.id)).map(m => Object.assign({ status: 'sent' }, m));
     if (newOnes.length) {
@@ -7390,6 +7638,7 @@ async function pollNewGroupMessages() {
         updateChatBadge();
       }
     }
+    if (waReactChanged && !newOnes.length) renderGroupMessages();
   } catch (e) { /* polling diam-diam */ }
 }
 
@@ -7412,10 +7661,10 @@ function renderGroupMessages() {
     const type = m.type || 'text';
     const mediaTypes = ['image', 'video', 'document', 'audio', 'voice', 'contact'];
     const bubbleClass = ((mediaTypes.includes(type) || isLocMsg(m)) ? ' media' : '') + (isStickerMsg(m) ? ' sticker' : '');
-    return `<div class="chat-bubble-row ${isMe ? 'me' : 'them'}">
+    return `<div class="chat-bubble-row ${isMe ? 'me' : 'them'}" data-mid="${escHtml(String(m.id))}">
       <div class="chat-bubble-wrap">
         ${!isMe ? `<p class="text-[11px] font-bold mb-0.5 px-1" style="color:#0077CC;">${escHtml(m.fromName || m.fromUsername)}</p>` : ''}
-        <div class="chat-bubble ${isMe ? 'me' : 'them'}${bubbleClass}">${chatBubbleContent(m)}</div>
+        <div class="chat-bubble ${isMe ? 'me' : 'them'}${bubbleClass}">${waReplyQuote(m)}${chatBubbleContent(m)}</div>${waAfterBubble(m)}
         <div class="chat-bubble-time ${isMe ? 'me' : 'them'}">
           <span>${formatDateTime(m.createdAt)}</span>
           ${isMe ? chatStatusHtml(m) : ''}
@@ -12125,6 +12374,16 @@ var SPECIAL_FLAGS = "🏁 bendera kotak-kotak|🚩 bendera segitiga|🎌 bendera
   }
 
   function pick(ch, item) {
+    var hook = window.__emoPickHook;
+    if (hook) {
+      window.__emoPickHook = null;
+      recent = recent.filter(function (r) { return r.e !== item.e; });
+      recent.unshift({ e: item.e, n: item.n, t: item.t });
+      if (recent.length > 40) recent = recent.slice(0, 40);
+      try { localStorage.setItem(RECENT_KEY, JSON.stringify(recent)); } catch (x) {}
+      close(); try { hook(ch); } catch (x) {}
+      return;
+    }
     var el = $(target + "-input");
     if (el) {
       var s = typeof el.selectionStart === "number" ? el.selectionStart : el.value.length;
@@ -12143,6 +12402,13 @@ var SPECIAL_FLAGS = "🏁 bendera kotak-kotak|🚩 bendera segitiga|🎌 bendera
 
   function position() {
     var btn = $(target + "-emoji-btn"), p = $("emoji-picker");
+    if (isOpen && !btn) {
+      var vv0 = window.visualViewport, vw0 = vv0 ? vv0.width : window.innerWidth, vh0 = vv0 ? vv0.height : window.innerHeight;
+      var w0 = Math.min(380, vw0 - 16), h0 = Math.max(260, Math.min(420, vh0 - 120));
+      p.style.width = w0 + "px"; p.style.height = h0 + "px";
+      p.style.left = Math.max(8, (vw0 - w0) / 2) + "px"; p.style.top = Math.max(8, (vh0 - h0) / 2) + "px";
+      return;
+    }
     if (!btn || !isOpen) return;
     var r = btn.getBoundingClientRect(), vv = window.visualViewport;
     var vw = vv ? vv.width : window.innerWidth, offL = vv ? vv.offsetLeft : 0;
@@ -12161,7 +12427,7 @@ var SPECIAL_FLAGS = "🏁 bendera kotak-kotak|🚩 bendera segitiga|🎌 bendera
     var b = $(target + "-emoji-btn"); if (b) b.setAttribute("aria-expanded", "true");
   }
   function close() {
-    isOpen = false;
+    isOpen = false; window.__emoPickHook = null;
     $("emoji-picker").classList.remove("open");
     ["chat", "group"].forEach(function (k) { var b = $(k + "-emoji-btn"); if (b) b.setAttribute("aria-expanded", "false"); });
   }
@@ -12194,6 +12460,7 @@ var SPECIAL_FLAGS = "🏁 bendera kotak-kotak|🚩 bendera segitiga|🎌 bendera
     if (window.visualViewport) { visualViewport.addEventListener("resize", position); visualViewport.addEventListener("scroll", position); }
   }
 
+  window.openEmojiPickerFor = function (cb) { window.__emoPickHook = cb; open("react"); };
   window.toggleEmojiPicker = toggle;
   window.closeEmojiPicker = close;
 })();
@@ -13698,7 +13965,7 @@ document.addEventListener('click',function(e){
   <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></symbol>
 </svg>
-<input type="hidden" id="peerTargetInput"><span id="myCallId" hidden></span><span id="rtcDot" hidden></span>
+<input type="hidden" id="peerTargetInput">
 <div class="call-notice" id="callNotice" role="status" aria-live="polite">
   <span id="callNoticeText">—</span>
   <button type="button" class="btn sm" onclick="hideNotice()">Tutup</button>
@@ -15111,6 +15378,655 @@ function showNotice(text, isErr) {
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSticker);
   else initSticker();
+})();
+
+</script>
+<!-- ===== WA-style: menu ⋮, aksi pesan, teruskan ===== -->
+<div id="wa-menu-back" onclick="waCloseMenu()"></div>
+<div id="wa-menu" role="menu" aria-label="Menu utama">
+  <button type="button" class="wa-mhead" onclick="waGo('profile')"><img id="wa-mh-av" alt="" src=""><span style="min-width:0"><b id="wa-mh-name">Profil</b><small id="wa-mh-user"></small></span></button>
+  <div class="wa-msep"></div>
+  <button type="button" class="wa-mi" onclick="waGo('feed')"><span class="material-symbols-outlined">home</span><span data-i18n="nav_feed">Feed</span></button>
+  <button type="button" class="wa-mi" onclick="waGo('journal')"><span class="material-symbols-outlined">edit_note</span><span data-i18n="nav_journal">Jurnal</span></button>
+  <button type="button" class="wa-mi" onclick="waGo('finance')"><span class="material-symbols-outlined">account_balance_wallet</span><span data-i18n="nav_finance">Keuangan</span></button>
+  <button type="button" class="wa-mi" onclick="waGo('p2p')"><span class="material-symbols-outlined">wifi_tethering</span><span>Offline P2P</span><span class="wa-mb hidden" id="wa-mb-p2p">0</span></button>
+  <button type="button" class="wa-mi" id="wa-mi-admin" style="display:none" onclick="waGo('admin')"><span class="material-symbols-outlined">admin_panel_settings</span><span data-i18n="nav_admin">Admin</span></button>
+  <button type="button" class="wa-mi" onclick="waMusic()"><span class="material-symbols-outlined">music_note</span><span>Musik</span></button>
+  <div class="wa-msep"></div>
+  <button type="button" class="wa-mi danger" onclick="waCloseMenu();handleLogout()"><span class="material-symbols-outlined">logout</span><span data-i18n="nav_logout">Keluar</span></button>
+</div>
+
+<div id="wa-pop-back" onclick="waClosePop()"></div>
+<div id="wa-pop" role="dialog" aria-label="Aksi pesan"></div>
+
+<div id="wa-fwd" role="dialog" aria-modal="true" aria-label="Teruskan pesan" onclick="if(event.target===this)waFwdClose()">
+  <div class="wa-fwd-box">
+    <div class="wa-fwd-head"><h3>Teruskan ke…</h3><button type="button" class="wa-rb-x" onclick="waFwdClose()" aria-label="Tutup"><span class="material-symbols-outlined" style="font-size:18px">close</span></button></div>
+    <div class="wa-fwd-q" id="wa-fwd-q"></div>
+    <input type="search" class="wa-fwd-search" id="wa-fwd-search" placeholder="Cari chat atau grup" autocomplete="off" oninput="waFwdRender()">
+    <div class="wa-fwd-list" id="wa-fwd-list"></div>
+    <div class="wa-fwd-foot"><span id="wa-fwd-count">Pilih maksimal 5 tujuan</span><button type="button" class="wa-btn" id="wa-fwd-send" onclick="waFwdSend()" disabled>Kirim</button></div>
+  </div>
+</div>
+
+<script id="wa-upgrade-js">
+/* =====================================================================
+   WA-style upgrade — menu ⋮, balas / reaksi / teruskan, laman Telepon
+   Memakai backend Code.gs apa adanya: sendMessage / sendGroupMessage
+   (replyToId, replyToContent, replyToName), toggleMessageReaction,
+   getConversations, getGroups, searchUsers, listOrang, mintaKontak, jawabKontak.
+   ===================================================================== */
+(function () {
+  'use strict';
+  if (window.__waUpgrade) return; window.__waUpgrade = true;
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const meUser = () => (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
+  const isTemp = m => String(m && m.id).indexOf('temp_') === 0;
+  const toast = (msg, type) => { try { showToast(msg, type || 'success'); } catch (e) {} };
+  const _api = window.apiCall;                 // apiCall asli (tanpa injeksi balasan)
+  const QUICK = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+
+  /* ------------------------------------------------------------------ */
+  /* 1) MENU ⋮                                                          */
+  /* ------------------------------------------------------------------ */
+  window.waToggleMenu = function (e) {
+    if (e) e.stopPropagation();
+    $('wa-menu').classList.contains('open') ? waCloseMenu() : waOpenMenu();
+  };
+  function waOpenMenu() {
+    const u = meUser();
+    if (u) {
+      try { $('wa-mh-av').src = resolveAvatarUrl(u); } catch (e) {}
+      $('wa-mh-name').textContent = u.name || u.username;
+      $('wa-mh-user').textContent = '@' + u.username;
+    }
+    const adm = $('nav-admin-side');
+    $('wa-mi-admin').style.display = (adm && adm.style.display && adm.style.display !== 'none') ? 'flex' : 'none';
+    const src = $('p2p-badge-side'), mb = $('wa-mb-p2p');
+    if (src && mb) { mb.textContent = src.textContent; mb.classList.toggle('hidden', src.classList.contains('hidden') || !String(src.textContent).trim() || src.textContent.trim() === '0'); }
+    $('wa-menu').classList.add('open'); $('wa-menu-back').classList.add('open');
+    $('wa-menu-btn').setAttribute('aria-expanded', 'true');
+  }
+  window.waCloseMenu = function () {
+    $('wa-menu').classList.remove('open'); $('wa-menu-back').classList.remove('open');
+    const b = $('wa-menu-btn'); if (b) b.setAttribute('aria-expanded', 'false');
+  };
+  window.waGo = function (tab) {
+    waCloseMenu();
+    if (tab === 'profile') { goToOwnProfile(); return; }
+    switchTab(tab);
+  };
+  window.waMusic = function () { waCloseMenu(); try { PN.power(); } catch (e) {} };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { waCloseMenu(); waClosePop(); waFwdClose(); } });
+
+  /* tab aktif di bar bawah */
+  function syncNav() {
+    let cur = '';
+    ['chat', 'telepon'].forEach(t => { const el = $('tab-' + t); if (el && !el.classList.contains('hidden')) cur = t; });
+    ['chat', 'telepon'].forEach(t => { const b = $('mnav-' + t); if (b) b.classList.toggle('wa-on', t === cur); });
+  }
+  const _switchTab = window.switchTab;
+  window.switchTab = function (tab) {
+    const r = _switchTab.apply(this, arguments);
+    waCloseMenu(); syncNav();
+    return r;
+  };
+  setTimeout(syncNav, 600);
+  setInterval(syncNav, 3000);
+
+  /* ------------------------------------------------------------------ */
+  /* 2) BALAS · REAKSI · TERUSKAN                                        */
+  /* ------------------------------------------------------------------ */
+  function parseReacts(m) {
+    try { const a = JSON.parse(m.reactionsJson || '[]'); return Array.isArray(a) ? a.filter(r => r && r.emoji) : []; } catch (e) { return []; }
+  }
+  function preview(m) {
+    const t = m.type || 'text';
+    try { if (isStickerMsg(m)) return '🏷️ Stiker'; if (isLocMsg(m)) return '📍 Lokasi'; } catch (e) {}
+    const map = { image: '📷 Foto', video: '🎥 Video', document: '📄 ' + (m.fileName || 'Dokumen'), audio: '🎵 Audio', voice: '🎤 Pesan suara', contact: '👤 ' + (m.contactName || 'Kontak') };
+    if (t !== 'text') return map[t] || '';
+    let s = m.content || '';
+    try { if (typeof chatPreviewText === 'function') s = chatPreviewText(s); } catch (e) {}
+    return String(s).replace(/\s+/g, ' ').trim();
+  }
+
+  /* dipanggil dari template render pesan (lihat patch) */
+  window.waReplyQuote = function (m) {
+    if (!m.replyToId && !m.replyToContent) return '';
+    let name = m.replyToName || '';
+    const u = meUser(); if (u && name && name === u.name) name = 'Kamu';
+    return '<div class="wa-quote" data-qid="' + esc(m.replyToId || '') + '"><b>' + esc(name || 'Pesan') + '</b><span>' + esc(m.replyToContent || '') + '</span></div>';
+  };
+  window.waAfterBubble = function (m) {
+    if (isTemp(m) || m.status === 'failed') return '';
+    const rs = parseReacts(m);
+    let h = '<button type="button" class="wa-more" data-mid="' + esc(m.id) + '" aria-label="Aksi pesan"><span class="material-symbols-outlined">expand_more</span></button>';
+    if (rs.length) {
+      const u = meUser(), map = new Map();
+      rs.forEach(r => { const o = map.get(r.emoji) || { n: 0, mine: false }; o.n++; if (u && r.username === u.username) o.mine = true; map.set(r.emoji, o); });
+      h += '<div class="wa-reacts">';
+      map.forEach((o, e) => { h += '<button type="button" class="wa-react' + (o.mine ? ' mine' : '') + '" data-mid="' + esc(m.id) + '" data-emoji="' + esc(e) + '">' + esc(e) + (o.n > 1 ? '<small>' + o.n + '</small>' : '') + '</button>'; });
+      h += '</div>';
+    }
+    return h;
+  };
+  window.waSyncReactions = function (arr, latest) {
+    let ch = false; const by = {};
+    latest.forEach(x => { by[x.id] = x; });
+    arr.forEach(m => { const f = by[m.id]; if (f && (f.reactionsJson || '') !== (m.reactionsJson || '')) { m.reactionsJson = f.reactionsJson || ''; ch = true; } });
+    return ch;
+  };
+
+  const rerender = inGroup => { try { inGroup ? renderGroupMessages() : renderChatMessages(); } catch (e) {} };
+  const listOf = inGroup => inGroup ? groupMessages : chatMessages;
+  function findByRow(row) {
+    const inGroup = !!row.closest('#group-messages');
+    const m = listOf(inGroup).find(x => String(x.id) === String(row.dataset.mid));
+    return { m, inGroup };
+  }
+
+  /* --- reaksi --- */
+  async function toggleReact(mid, emoji, inGroup) {
+    const u = meUser(); if (!u) return;
+    const m = listOf(inGroup).find(x => String(x.id) === String(mid));
+    if (!m || isTemp(m)) return;
+    const before = m.reactionsJson || '';
+    let rs = parseReacts(m);
+    const mine = rs.find(r => r.username === u.username);
+    rs = rs.filter(r => r.username !== u.username);
+    if (!(mine && mine.emoji === emoji)) rs.push({ username: u.username, emoji });
+    m.reactionsJson = JSON.stringify(rs); rerender(inGroup);
+    try {
+      const p = { messageId: m.id, username: u.username, emoji };
+      if (inGroup) p.groupId = activeGroupId;
+      const res = await _api('toggleMessageReaction', p);
+      if (res && res.success) m.reactionsJson = JSON.stringify(res.reactions || []);
+      else throw new Error((res && res.message) || 'gagal');
+    } catch (e) { m.reactionsJson = before; toast('Reaksi gagal dikirim', 'error'); }
+    rerender(inGroup);
+  }
+
+  /* --- balas --- */
+  let waReply = null;
+  function ensureBar(inGroup) {
+    const id = inGroup ? 'wa-rb-group' : 'wa-rb-chat';
+    let bar = $(id); if (bar) return bar;
+    const host = document.querySelector((inGroup ? '#group-thread-view' : '#chat-thread-view') + ' .chat-input-bar');
+    if (!host) return null;
+    bar = document.createElement('div'); bar.id = id; bar.className = 'wa-replybar';
+    bar.innerHTML = '<div class="wa-rb-body"><b></b><span></span></div><button type="button" class="wa-rb-x" aria-label="Batal membalas"><span class="material-symbols-outlined" style="font-size:18px">close</span></button>';
+    bar.querySelector('.wa-rb-x').onclick = clearReply;
+    host.insertBefore(bar, host.firstChild);
+    return bar;
+  }
+  function startReply(m, inGroup) {
+    const u = meUser(); if (!u || isTemp(m)) return;
+    const name = m.fromUsername === u.username ? (u.name || u.username) : (inGroup ? (m.fromName || m.fromUsername) : (activeChatName || m.fromUsername));
+    clearReply();
+    waReply = { id: m.id, name, content: preview(m).slice(0, 150), kind: inGroup ? 'group' : 'user', key: inGroup ? activeGroupId : activeChatUsername };
+    const bar = ensureBar(inGroup); if (!bar) { waReply = null; return; }
+    bar.querySelector('b').textContent = m.fromUsername === u.username ? 'Kamu' : name;
+    bar.querySelector('span').textContent = waReply.content || '…';
+    bar.classList.add('show');
+    const view = $(inGroup ? 'group-thread-view' : 'chat-thread-view'); if (view) view.classList.add('wa-reply-on');
+    const inp = $(inGroup ? 'group-input' : 'chat-input'); if (inp) { try { inp.focus(); } catch (e) {} }
+    try { scrollThreadToBottom(inGroup ? 'group' : 'chat'); } catch (e) {}
+  }
+  function clearReply() {
+    waReply = null;
+    ['wa-rb-chat', 'wa-rb-group'].forEach(id => { const b = $(id); if (b) b.classList.remove('show'); });
+    ['chat-thread-view', 'group-thread-view'].forEach(id => { const v = $(id); if (v) v.classList.remove('wa-reply-on'); });
+  }
+  ['openChatThread', 'openGroupThread', 'openChatList', 'backToChatList'].forEach(fn => {
+    const orig = window[fn]; if (typeof orig !== 'function') return;
+    window[fn] = function () { clearReply(); return orig.apply(this, arguments); };
+  });
+
+  /* sisipkan data balasan ke setiap sendMessage / sendGroupMessage */
+  window.apiCall = async function (action, data) {
+    data = data || {};
+    if (waReply && !data.replyToId && (action === 'sendMessage' || action === 'sendGroupMessage')) {
+      const grp = action === 'sendGroupMessage';
+      const ok = grp ? (waReply.kind === 'group' && String(data.groupId) === String(waReply.key))
+                     : (waReply.kind === 'user' && data.toUsername === waReply.key);
+      if (ok) {
+        const r = waReply;
+        data = Object.assign({}, data, { replyToId: r.id, replyToContent: r.content, replyToName: r.name });
+        try { // tampilkan kutipan langsung di pesan sementara
+          const arr = grp ? groupMessages : chatMessages;
+          for (let i = arr.length - 1; i >= 0; i--) {
+            if (isTemp(arr[i]) && arr[i].status === 'pending' && !arr[i].replyToId) {
+              arr[i].replyToId = r.id; arr[i].replyToContent = r.content; arr[i].replyToName = r.name; rerender(grp); break;
+            }
+          }
+        } catch (e) {}
+        clearReply();
+      }
+    }
+    return _api(action, data);
+  };
+
+  function jumpTo(id) {
+    const cont = document.querySelector('#chat-thread-view:not(.hidden) #chat-messages, #group-thread-view:not(.hidden) #group-messages');
+    let el = null;
+    if (cont && id) { try { el = cont.querySelector('[data-mid="' + String(id).replace(/"/g, '\\"') + '"]'); } catch (e) {} }
+    if (!el) { toast('Pesan asli belum dimuat', 'error'); return; }
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.classList.add('wa-flash'); setTimeout(() => el.classList.remove('wa-flash'), 1300);
+  }
+
+  /* --- popover aksi pesan --- */
+  let popCtx = null;
+  window.waClosePop = function () {
+    const p = $('wa-pop'); if (p) p.classList.remove('open');
+    const b = $('wa-pop-back'); if (b) b.classList.remove('open');
+    if (popCtx && popCtx.row) popCtx.row.classList.remove('wa-sel');
+    popCtx = null;
+  };
+  function openPop(row) {
+    const f = findByRow(row), m = f.m, u = meUser();
+    if (!m || !u || isTemp(m) || m.status === 'failed') return;
+    if (popCtx && popCtx.row === row) return;
+    waClosePop();
+    popCtx = { m, inGroup: f.inGroup, row };
+    row.classList.add('wa-sel');
+    const mine = parseReacts(m).find(r => r.username === u.username);
+    const t = m.type || 'text';
+    let canCopy = t === 'text'; try { if (isLocMsg(m)) canCopy = false; } catch (e) {}
+    let h = '<div class="wa-emos">' + QUICK.map(e => '<button type="button" data-e="' + e + '" class="' + (mine && mine.emoji === e ? 'on' : '') + '" aria-label="Reaksi ' + e + '">' + e + '</button>').join('')
+      + '<button type="button" class="wa-plus" data-more="1" aria-label="Emoji lain"><span class="material-symbols-outlined">add</span></button></div>';
+    h += '<div class="wa-acts">'
+      + '<button type="button" class="wa-mi" data-a="reply"><span class="material-symbols-outlined">reply</span><span>Balas</span></button>'
+      + '<button type="button" class="wa-mi" data-a="fwd"><span class="material-symbols-outlined">forward</span><span>Teruskan</span></button>'
+      + (canCopy ? '<button type="button" class="wa-mi" data-a="copy"><span class="material-symbols-outlined">content_copy</span><span>Salin</span></button>' : '')
+      + '</div>';
+    const pop = $('wa-pop'); pop.innerHTML = h;
+    pop.style.visibility = 'hidden'; pop.classList.add('open'); $('wa-pop-back').classList.add('open');
+    const bub = row.querySelector('.chat-bubble') || row, r = bub.getBoundingClientRect();
+    const vw = window.innerWidth, vh = window.innerHeight, w = pop.offsetWidth, ph = pop.offsetHeight;
+    let top = r.top - ph - 8; if (top < 64) top = r.bottom + 8;
+    top = Math.max(60, Math.min(top, vh - ph - 12));
+    let left = row.classList.contains('me') ? r.right - w : r.left;
+    left = Math.max(12, Math.min(left, vw - w - 12));
+    pop.style.top = top + 'px'; pop.style.left = left + 'px'; pop.style.visibility = '';
+  }
+  $('wa-pop').addEventListener('click', e => {
+    const c = popCtx; if (!c) return;
+    const eb = e.target.closest('[data-e]'), more = e.target.closest('[data-more]'), act = e.target.closest('[data-a]');
+    if (eb) { const em = eb.dataset.e; waClosePop(); toggleReact(c.m.id, em, c.inGroup); }
+    else if (more) {
+      waClosePop();
+      if (typeof window.openEmojiPickerFor === 'function') window.openEmojiPickerFor(em => toggleReact(c.m.id, em, c.inGroup));
+    } else if (act) {
+      const a = act.dataset.a; waClosePop();
+      if (a === 'reply') startReply(c.m, c.inGroup);
+      else if (a === 'fwd') openForward(c.m);
+      else if (a === 'copy') copyText(c.m.content || '');
+    }
+  });
+  function copyText(txt) {
+    const done = () => toast('Pesan disalin');
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(done, () => fb()); } else fb();
+    function fb() { const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} ta.remove(); }
+  }
+
+  /* --- gestur: tekan lama / klik kanan / geser kanan untuk balas --- */
+  function bindThread(cont) {
+    if (!cont || cont._waBound) return; cont._waBound = true;
+    const inGroup = cont.id === 'group-messages';
+    let timer = 0, sx = 0, sy = 0, dx = 0, row = null, swiping = false, suppressUntil = 0;
+    const wrapOf = r => r && r.querySelector('.chat-bubble-wrap');
+    cont.addEventListener('touchstart', e => {
+      row = e.touches.length === 1 ? e.target.closest('.chat-bubble-row') : null;
+      clearTimeout(timer); swiping = false; dx = 0;
+      if (!row) return;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+      const r0 = row;
+      timer = setTimeout(() => { suppressUntil = Date.now() + 700; try { navigator.vibrate && navigator.vibrate(12); } catch (x) {} openPop(r0); }, 420);
+    }, { passive: true });
+    cont.addEventListener('touchmove', e => {
+      if (!row) return;
+      const t = e.touches[0]; dx = t.clientX - sx; const dy = t.clientY - sy;
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) clearTimeout(timer);
+      if (!swiping && dx > 14 && Math.abs(dx) > Math.abs(dy) * 1.6 && !e.target.closest('audio,video,input,textarea')) swiping = true;
+      if (swiping) { const w = wrapOf(row); if (w) { w.style.transition = 'none'; w.style.transform = 'translateX(' + Math.min(dx, 72) + 'px)'; } }
+    }, { passive: true });
+    const end = () => {
+      clearTimeout(timer);
+      if (row && swiping) {
+        const w = wrapOf(row); if (w) { w.style.transition = 'transform .18s'; w.style.transform = ''; }
+        if (dx >= 60) { const f = findByRow(row); if (f.m) startReply(f.m, inGroup); }
+      }
+      row = null; swiping = false;
+    };
+    cont.addEventListener('touchend', end); cont.addEventListener('touchcancel', end);
+    cont.addEventListener('contextmenu', e => { const r = e.target.closest('.chat-bubble-row'); if (!r) return; e.preventDefault(); suppressUntil = Date.now() + 500; openPop(r); });
+    cont.addEventListener('click', e => {
+      if (Date.now() < suppressUntil) { e.stopPropagation(); e.preventDefault(); return; }
+      const chip = e.target.closest('.wa-react'); if (chip) { e.stopPropagation(); toggleReact(chip.dataset.mid, chip.dataset.emoji, inGroup); return; }
+      const q = e.target.closest('.wa-quote'); if (q) { e.stopPropagation(); jumpTo(q.dataset.qid); return; }
+      const mo = e.target.closest('.wa-more'); if (mo) { e.stopPropagation(); const r = mo.closest('.chat-bubble-row'); if (r) openPop(r); }
+    }, true);
+  }
+  bindThread($('chat-messages')); bindThread($('group-messages'));
+
+  /* --- teruskan --- */
+  let fwdMsg = null, fwdSel = new Set(), fwdItems = [];
+  async function openForward(m) {
+    if (/^viewonce_/i.test(m.fileName || '')) { toast('Foto sekali lihat tidak bisa diteruskan', 'error'); return; }
+    fwdMsg = m; fwdSel = new Set(); fwdItems = [];
+    $('wa-fwd-q').textContent = preview(m) || 'Pesan';
+    $('wa-fwd-search').value = '';
+    $('wa-fwd-list').innerHTML = '<div class="wa-empty">Memuat daftar chat…</div>';
+    $('wa-fwd').classList.add('open'); fwdCount();
+    const u = meUser();
+    try {
+      const [c, g] = await Promise.all([
+        _api('getConversations', { username: u.username }),
+        _api('getGroups', { username: u.username }).catch(() => ({ groups: [] }))
+      ]);
+      fwdItems = (c.conversations || []).map(x => ({ kind: 'user', key: x.username, name: x.name || x.username, avatarUrl: x.avatarUrl, lastAt: x.lastAt }))
+        .concat((g.groups || []).map(x => ({ kind: 'group', key: x.id, name: x.name, lastAt: x.lastAt })))
+        .sort((a, b) => new Date(b.lastAt || 0) - new Date(a.lastAt || 0));
+    } catch (e) { $('wa-fwd-list').innerHTML = '<div class="wa-empty">Daftar chat gagal dimuat. Tutup lalu coba lagi.</div>'; return; }
+    waFwdRender();
+  }
+  window.waFwdRender = function () {
+    const q = ($('wa-fwd-search').value || '').trim().toLowerCase();
+    const list = fwdItems.filter(i => !q || String(i.name).toLowerCase().includes(q) || String(i.key).toLowerCase().includes(q));
+    if (!list.length) { $('wa-fwd-list').innerHTML = '<div class="wa-empty">' + (fwdItems.length ? 'Tidak ada yang cocok.' : 'Belum ada chat atau grup.') + '</div>'; return; }
+    $('wa-fwd-list').innerHTML = list.map(i => {
+      const k = i.kind + ':' + i.key;
+      const av = i.kind === 'group' ? '<span class="wa-gav"><span class="material-symbols-outlined">groups</span></span>'
+        : '<img alt="" src="' + esc(resolveAvatarUrl({ name: i.name, avatarUrl: i.avatarUrl })) + '">';
+      return '<button type="button" class="wa-fwd-row' + (fwdSel.has(k) ? ' sel' : '') + '" data-k="' + esc(k) + '">' + av
+        + '<span style="min-width:0"><b>' + esc(i.name) + '</b><small>' + (i.kind === 'group' ? 'Grup' : '@' + esc(i.key)) + '</small></span>'
+        + '<span class="wa-chk"><span class="material-symbols-outlined" style="font-size:16px">check</span></span></button>';
+    }).join('');
+  };
+  $('wa-fwd-list').addEventListener('click', e => {
+    const r = e.target.closest('.wa-fwd-row'); if (!r) return;
+    const k = r.dataset.k;
+    if (fwdSel.has(k)) fwdSel.delete(k);
+    else { if (fwdSel.size >= 5) { toast('Maksimal 5 tujuan sekali kirim', 'error'); return; } fwdSel.add(k); }
+    r.classList.toggle('sel', fwdSel.has(k)); fwdCount();
+  });
+  function fwdCount() {
+    $('wa-fwd-count').textContent = fwdSel.size ? fwdSel.size + ' dipilih' : 'Pilih maksimal 5 tujuan';
+    $('wa-fwd-send').disabled = !fwdSel.size;
+  }
+  window.waFwdClose = function () { const f = $('wa-fwd'); if (f) f.classList.remove('open'); };
+  window.waFwdSend = async function () {
+    const u = meUser(); if (!u || !fwdMsg || !fwdSel.size) return;
+    const btn = $('wa-fwd-send'); btn.disabled = true; btn.textContent = 'Mengirim…';
+    const base = {};
+    ['content', 'type', 'fileUrl', 'fileName', 'mimeType', 'fileSize', 'duration', 'contactName', 'contactPhone'].forEach(k => {
+      const v = fwdMsg[k]; if (v !== undefined && v !== null && v !== '') base[k] = v;
+    });
+    if (!base.type) base.type = 'text';
+    const targets = fwdItems.filter(i => fwdSel.has(i.kind + ':' + i.key));
+    let ok = 0, fail = 0, firstErr = '';
+    for (const t of targets) {
+      const p = Object.assign({}, base, { fromUsername: u.username });
+      try {
+        let res;
+        if (t.kind === 'group') { p.groupId = t.key; res = await _api('sendGroupMessage', p); }
+        else { p.toUsername = t.key; res = await _api('sendMessage', p); }
+        if (res && res.success) ok++; else { fail++; if (!firstErr && res) firstErr = res.message || ''; }
+      } catch (e) { fail++; }
+    }
+    btn.textContent = 'Kirim'; waFwdClose();
+    if (ok && !fail) toast('Diteruskan ke ' + ok + ' chat');
+    else if (ok) toast('Diteruskan ke ' + ok + ' chat, ' + fail + ' gagal', 'error');
+    else toast('Gagal meneruskan' + (firstErr ? ': ' + firstErr : ''), 'error');
+    try {
+      if (activeChatUsername && targets.some(t => t.kind === 'user' && t.key === activeChatUsername)) pollNewChatMessages();
+      if (activeGroupId && targets.some(t => t.kind === 'group' && String(t.key) === String(activeGroupId))) pollNewGroupMessages();
+    } catch (e) {}
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* 3) TELEPON                                                          */
+  /* ------------------------------------------------------------------ */
+  const CK = 'andu_contacts_v1', LK = 'andu_call_logs_v1';
+  const COLORS = ['#7C5CFF', '#FF5E9C', '#10B981', '#F59E0B', '#38BDF8', '#EF4444', '#8B5CF6', '#14B8A6'];
+  const avBg = seed => { let h = 0; String(seed || '?').split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return COLORS[h % COLORS.length]; };
+  const clean = raw => String(raw || '').replace(/[^\d+]/g, '');
+  const waNum = raw => { let d = String(raw || '').replace(/\D+/g, ''); if (d.indexOf('0') === 0) d = '62' + d.slice(1); return d; };
+  const loadC = () => { try { const a = JSON.parse(localStorage.getItem(CK) || 'null'); if (Array.isArray(a)) return a; } catch (e) {} return []; };
+  const saveC = l => { try { localStorage.setItem(CK, JSON.stringify(l)); } catch (e) {} };
+  const loadL = () => { try { const a = JSON.parse(localStorage.getItem(LK) || 'null'); if (Array.isArray(a)) return a; } catch (e) {} return []; };
+  const ic = n => '<span class="material-symbols-outlined">' + n + '</span>';
+  let usrResults = [];
+
+  window.logCall = function (channel, overrideTarget) {
+    const di = $('tp-dial');
+    const target = overrideTarget || ((di && di.value) || '').trim();
+    if (!target) return;
+    const hit = loadC().find(c => (clean(c.phone) && clean(c.phone) === clean(target)) || (c.peerId && c.peerId === String(target).replace(/^@/, '')));
+    const logs = loadL();
+    logs.unshift({ id: 'lg-' + Date.now(), name: hit ? hit.name : target, target, channel, ts: Date.now(), time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) });
+    try { localStorage.setItem(LK, JSON.stringify(logs.slice(0, 40))); } catch (e) {}
+    renderLogs();
+  };
+  window.telLog = function (ch) { window.logCall(ch); };
+
+  window.telTab = function (k) {
+    document.querySelectorAll('#tab-telepon .tp-pane').forEach(p => p.classList.toggle('on', p.id === 'tp-pane-' + k));
+    document.querySelectorAll('#tel-tabs button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+    const tabs = $('tel-tabs'); if (tabs) tabs.style.display = (k === 'keypad' || k === 'settings') ? 'none' : '';
+    if (k === 'logs') renderLogs();
+    if (k === 'contacts') renderContacts();
+    if (k === 'orang') loadOrang(true);
+    window.scrollTo(0, 0);
+  };
+  window.telInit = function () { renderContacts(); renderLogs(); };
+
+  /* kontak */
+  function renderContacts() {
+    const list = loadC(), qEl = $('tp-csearch');
+    const q = ((qEl && qEl.value) || '').trim().toLowerCase();
+    const rows = (q ? list.filter(c => String(c.name).toLowerCase().includes(q) || String(c.phone || '').includes(q) || String(c.peerId || '').toLowerCase().includes(q)) : list)
+      .slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'id'));
+    $('tp-ccount').textContent = String(list.length);
+    const box = $('tp-clist');
+    if (!rows.length) { box.innerHTML = '<div class="tp-empty">' + (list.length ? 'Tidak ada kontak yang cocok.' : 'Belum ada kontak. Ketuk + untuk menambah.') + '</div>'; return; }
+    box.innerHTML = '<div class="tp-list">' + rows.map(c => {
+      const hasTel = c.phone && c.phone !== '-', tel = clean(c.phone), wa = waNum(c.phone);
+      const main = c.peerId ? '<button type="button" class="tp-ic green" data-act="call" data-peer="' + esc(c.peerId) + '" aria-label="Telepon">' + ic('call') + '</button>'
+        : (hasTel ? '<a class="tp-ic green" href="tel:' + esc(tel) + '" data-act="logtel" data-phone="' + esc(c.phone) + '" aria-label="Telepon">' + ic('call') + '</a>' : '');
+      const msg = c.peerId ? '<button type="button" class="tp-ic" data-act="chat" data-peer="' + esc(c.peerId) + '" aria-label="Kirim pesan">' + ic('chat') + '</button>' : '';
+      return '<div class="tp-row" data-act="toggle"><div class="tp-av" style="background:' + avBg(c.name) + '">' + esc(String(c.name || '?').slice(0, 1).toUpperCase()) + '</div>'
+        + '<div class="tp-main"><div class="tp-name">' + esc(c.name) + '</div><div class="tp-rsub">' + (hasTel ? esc(c.phone) : '') + (c.peerId ? (hasTel ? ' • ' : '') + '@' + esc(c.peerId) : '') + '</div></div>'
+        + msg + main
+        + '<div class="tp-rexp">'
+        + (c.peerId ? '<button type="button" class="tp-btn" data-act="video" data-peer="' + esc(c.peerId) + '">' + ic('videocam') + 'Video</button>' : '')
+        + (hasTel ? '<a class="tp-btn" href="tel:' + esc(tel) + '" data-act="logtel" data-phone="' + esc(c.phone) + '">' + ic('call') + 'Telepon HP</a>'
+          + '<a class="tp-btn" href="https://wa.me/' + esc(wa) + '" target="_blank" rel="noopener noreferrer" data-act="logwa" data-phone="' + esc(c.phone) + '">' + ic('chat') + 'WhatsApp</a>'
+          + '<button type="button" class="tp-btn" data-act="dial" data-phone="' + esc(c.phone) + '">Keypad</button>' : '')
+        + '<button type="button" class="tp-btn" data-act="del" data-id="' + esc(c.id) + '">' + ic('delete') + 'Hapus</button></div></div>';
+    }).join('') + '</div>';
+  }
+
+  /* pencarian pengguna */
+  let searchTm = 0;
+  window.telOnSearch = function (v) {
+    renderContacts();
+    clearTimeout(searchTm);
+    const box = $('tp-usersearch'), q = String(v || '').trim().replace(/^@/, '');
+    if (q.length < 3) { box.innerHTML = ''; usrResults = []; return; }
+    searchTm = setTimeout(async () => {
+      try {
+        const u = meUser();
+        const j = await _api('searchUsers', { query: q, excludeUsername: u ? u.username : '' });
+        if (!j || !j.success || !Array.isArray(j.users) || !j.users.length) { usrResults = []; box.innerHTML = '<p class="tp-sub" style="margin:4px">' + (j && j.success ? 'Nama tidak ditemukan.' : 'Pencarian gagal. Coba lagi.') + '</p>'; return; }
+        usrResults = j.users.slice(0, 6); renderUsers();
+      } catch (e) { box.innerHTML = '<p class="tp-sub" style="margin:4px">Pencarian gagal. Coba lagi.</p>'; }
+    }, 320);
+  };
+  const isSaved = un => loadC().some(c => String(c.peerId || '').toLowerCase() === String(un).toLowerCase());
+  function renderUsers() {
+    const box = $('tp-usersearch');
+    if (!usrResults.length) { box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="tp-sec">Pengguna Pesaner</div><div class="tp-list">' + usrResults.map(usr => {
+      const nm = usr.name || usr.username;
+      const add = isSaved(usr.username) ? '<span class="tp-ic" title="Sudah tersimpan">' + ic('check') + '</span>'
+        : '<button type="button" class="tp-ic" data-act="save" data-peer="' + esc(usr.username) + '" aria-label="Simpan ke kontak">' + ic('person_add') + '</button>';
+      return '<div class="tp-row" style="cursor:default"><div class="tp-av" style="background:' + avBg(usr.username) + '">' + esc(String(nm).slice(0, 1).toUpperCase()) + '</div>'
+        + '<div class="tp-main"><div class="tp-name">' + esc(nm) + '</div><div class="tp-rsub tp-mono">@' + esc(usr.username) + '</div></div>'
+        + add
+        + '<button type="button" class="tp-ic" data-act="chat" data-peer="' + esc(usr.username) + '" aria-label="Kirim pesan">' + ic('chat') + '</button>'
+        + '<button type="button" class="tp-ic green" data-act="call" data-peer="' + esc(usr.username) + '" aria-label="Telepon suara">' + ic('call') + '</button>'
+        + '<button type="button" class="tp-ic green" data-act="video" data-peer="' + esc(usr.username) + '" aria-label="Telepon video">' + ic('videocam') + '</button></div>';
+    }).join('') + '</div>';
+  }
+
+  /* aksi (delegasi klik) */
+  function callPeer(peer, video) {
+    if (typeof anduCallStart !== 'function') { toast('Fitur telepon belum siap', 'error'); return; }
+    anduCallStart(peer, !!video);
+  }
+  function openChatWith(un) { if (typeof openChatThreadByUsername === 'function') openChatThreadByUsername(un); else switchTab('chat'); }
+  $('tab-telepon').addEventListener('click', e => {
+    const el = e.target.closest('[data-act]'); if (!el) return;
+    const a = el.dataset.act;
+    if (a === 'toggle') { if (e.target.closest('button,a')) return; el.classList.toggle('open'); return; }
+    if (a !== 'logtel' && a !== 'logwa') e.preventDefault();
+    e.stopPropagation();
+    if (a === 'call') callPeer(el.dataset.peer, false);
+    else if (a === 'video') callPeer(el.dataset.peer, true);
+    else if (a === 'chat') openChatWith(el.dataset.peer);
+    else if (a === 'logtel') window.logCall('Perangkat (tel:)', el.dataset.phone);
+    else if (a === 'logwa') window.logCall('WhatsApp', el.dataset.phone);
+    else if (a === 'dial') { $('tp-dial').value = el.dataset.phone; telSyncDial(); telTab('keypad'); }
+    else if (a === 'del') { saveC(loadC().filter(c => c.id !== el.dataset.id)); renderContacts(); renderUsers(); }
+    else if (a === 'save') saveUser(el.dataset.peer);
+    else if (a === 'again') { const t = el.dataset.target; if (String(t).charAt(0) === '@') callPeer(t.slice(1), el.dataset.video === '1'); else { $('tp-dial').value = t; telSyncDial(); telTab('keypad'); } }
+  });
+  function saveUser(un) {
+    const usr = usrResults.find(u => String(u.username).toLowerCase() === String(un).toLowerCase());
+    const uname = usr ? usr.username : String(un || '').replace(/^@/, '');
+    if (!uname) return;
+    if (isSaved(uname)) { toast('Sudah ada di kontak'); renderUsers(); return; }
+    const name = (usr && usr.name) || uname, list = loadC();
+    list.unshift({ id: 'c-' + Date.now(), name, phone: '-', peerId: uname });
+    saveC(list); toast(name + ' disimpan ke kontak'); renderContacts(); renderUsers();
+  }
+
+  /* tambah kontak manual */
+  window.telOpenAdd = function () { $('tp-add-sheet').classList.remove('hidden'); setTimeout(() => { try { $('tp-n').focus(); } catch (e) {} }, 50); };
+  window.telCloseAdd = function () { $('tp-add-sheet').classList.add('hidden'); };
+  window.telSaveNew = function () {
+    const name = $('tp-n').value.trim(), phone = $('tp-p').value.trim(), peerId = $('tp-u').value.trim().replace(/^@/, '');
+    if (!name || (!phone && !peerId)) { toast('Isi nama dan nomor HP / username Pesaner', 'error'); return; }
+    const list = loadC(); list.unshift({ id: 'c-' + Date.now(), name, phone: phone || '-', peerId });
+    saveC(list); $('tp-n').value = ''; $('tp-p').value = ''; $('tp-u').value = '';
+    toast('Kontak ' + name + ' tersimpan'); telCloseAdd(); renderContacts(); renderUsers();
+  };
+
+  /* terbaru */
+  function dayLabel(ts) {
+    const d = new Date(ts), n = new Date(), sod = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((sod(n) - sod(d)) / 86400000);
+    if (diff === 0) return 'Hari ini'; if (diff === 1) return 'Kemarin';
+    return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  function renderLogs() {
+    const logs = loadL(); $('tp-lcount').textContent = String(logs.length);
+    const box = $('tp-llist');
+    if (!logs.length) { box.innerHTML = '<div class="tp-empty">Belum ada riwayat panggilan.</div>'; return; }
+    let html = '', last = null, open = false;
+    logs.forEach(l => {
+      const day = dayLabel(l.ts);
+      if (day !== last) { if (open) html += '</div>'; html += '<div class="tp-sec">' + esc(day) + '</div><div class="tp-list">'; open = true; last = day; }
+      const ch = String(l.channel || ''), missed = /Tak Terjawab|Ditolak/i.test(ch), incoming = /Masuk/i.test(ch) || /^Ditolak$|Tak Terjawab/i.test(ch), video = /Video/i.test(ch);
+      html += '<div class="tp-row" data-act="again" data-target="' + esc(l.target) + '" data-video="' + (video ? 1 : 0) + '"><div class="tp-av" style="background:' + avBg(l.name) + '">' + esc(String(l.name || '?').replace(/^@/, '').slice(0, 1).toUpperCase()) + '</div>'
+        + '<div class="tp-main"><div class="tp-name ' + (missed ? 'miss' : '') + '">' + esc(l.name) + '</div><div class="tp-rsub"><span class="tp-dir ' + (missed ? 'miss' : (incoming ? 'in' : 'out')) + '">' + (incoming ? '↙' : '↗') + '</span>' + esc(ch) + ' • ' + esc(l.time) + '</div></div>'
+        + '<span class="tp-ic" style="color:var(--tp-sub)">' + ic(video ? 'videocam' : 'call') + '</span></div>';
+    });
+    if (open) html += '</div>';
+    box.innerHTML = html;
+  }
+  window.telClearLogs = function () { try { localStorage.removeItem(LK); } catch (e) {} renderLogs(); toast('Riwayat dibersihkan'); };
+
+  /* tambah kontak (daftar orang + permintaan kontak) */
+  let oOffset = 0, oSeq = 0, oTm = 0;
+  window.telOrangSearch = function () { clearTimeout(oTm); oTm = setTimeout(() => loadOrang(true), 500); };
+  function oBtn(label, fn, pri) { const b = document.createElement('button'); b.type = 'button'; b.className = 'tp-btn' + (pri ? ' pri' : ''); b.textContent = label; b.onclick = () => { b.disabled = true; fn(); }; return b; }
+  function oRow(u) {
+    const row = document.createElement('div'); row.className = 'tp-row'; row.style.cursor = 'default';
+    row.innerHTML = '<div class="tp-av" style="background:' + avBg(u.username) + '">' + esc(String(u.name || u.username).slice(0, 1).toUpperCase()) + '</div><div class="tp-main"><div class="tp-name">' + esc(u.name || u.username) + '</div><div class="tp-rsub">@' + esc(u.username) + '</div></div>';
+    const act = document.createElement('div'); act.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end';
+    const me_ = meUser() ? meUser().username : '';
+    const change = o => { o.username = me_; _api(o.action, o).then(j => { if (!j || !j.success) throw 0; loadOrang(true); }).catch(() => loadOrang(true)); };
+    if (u.status === 'diterima') act.append(oBtn('Telepon', () => { callPeer(u.username, false); loadOrang(true); }, true), oBtn('Video', () => { callPeer(u.username, true); loadOrang(true); }), oBtn('Chat', () => openChatWith(u.username)));
+    else if (u.status === 'masuk') act.append(oBtn('Terima', () => change({ action: 'jawabKontak', target: u.username, jawab: 'terima' }), true), oBtn('Tolak', () => change({ action: 'jawabKontak', target: u.username, jawab: 'tolak' })));
+    else if (u.status === 'menunggu') { const s = document.createElement('span'); s.className = 'tp-sub'; s.textContent = 'Menunggu diterima'; act.append(s); }
+    else act.append(oBtn('+ Tambah kontak', () => change({ action: 'mintaKontak', target: u.username }), true));
+    row.append(act); return row;
+  }
+  async function loadOrang(reset) {
+    const box = $('tp-olist'), u = meUser();
+    if (!u) { box.innerHTML = '<div class="tp-empty">Masuk dulu untuk melihat daftar orang.</div>'; return; }
+    if (reset) { oOffset = 0; box.innerHTML = '<div class="tp-empty">Memuat…</div>'; }
+    const id = ++oSeq;
+    try {
+      const j = await _api('listOrang', { username: u.username, query: $('tp-osearch').value || '', offset: oOffset });
+      if (id !== oSeq) return;
+      if (!j || !j.success || !j.users) throw 0;
+      if (reset) { box.innerHTML = ''; var list = document.createElement('div'); list.className = 'tp-list'; list.id = 'tp-olist-in'; box.append(list); }
+      const inner = $('tp-olist-in') || box;
+      j.users.forEach(x => inner.append(oRow(x)));
+      oOffset += j.users.length;
+      if (j.hasMore) { const more = oBtn('Tampilkan lagi', () => { more.remove(); loadOrang(false); }); more.style.margin = '10px auto 0'; more.style.display = 'flex'; box.append(more); }
+      if (!oOffset) box.innerHTML = '<div class="tp-empty">Tidak ditemukan.</div>';
+    } catch (e) {
+      if (id !== oSeq) return;
+      box.innerHTML = '<div class="tp-empty">Daftar belum bisa dimuat.</div>';
+      const r = oBtn('Coba lagi', () => loadOrang(true)); r.style.margin = '0 auto'; r.style.display = 'flex'; box.append(r);
+    }
+  }
+
+  /* keypad (telepon pulsa) */
+  window.telSyncDial = function () {
+    const v = ($('tp-dial').value || '').trim(), d = clean(v);
+    $('tp-tel').setAttribute('href', d ? 'tel:' + d : '#');
+    $('tp-wa').setAttribute('href', 'https://wa.me/' + waNum(v));
+  };
+  window.telDigit = function (d) { $('tp-dial').value += d; telSyncDial(); };
+  window.telBackspace = function () { const i = $('tp-dial'); i.value = i.value.slice(0, -1); telSyncDial(); };
+
+  /* pengaturan */
+  function myId() { const t = (($('myCallId') || {}).textContent || '').trim(); if (t && !/Menyiapkan|Menghubungkan|Menyambung|Menunggu/i.test(t)) return t.replace(/^@/, ''); const u = meUser(); return u ? u.username : ''; }
+  window.telCopyId = function () { const id = myId(); if (!id) { toast('ID belum siap', 'error'); return; } copyText2(id, 'ID Telepon disalin: ' + id); };
+  function copyText2(txt, msg) {
+    const ok = () => toast(msg);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, () => fb()); else fb();
+    function fb() { const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch (e) {} ta.remove(); }
+  }
+  window.telShareLink = function () {
+    const id = myId(); if (!id) { toast('ID belum siap', 'error'); return; }
+    const url = location.origin + location.pathname + '?call=' + encodeURIComponent(id);
+    if (navigator.share) { navigator.share({ title: 'Telepon saya di Pesaner', text: 'Telepon saya gratis lewat Pesaner:', url }).catch(() => {}); } else copyText2(url, 'Link telepon disalin');
+  };
+  window.telExport = function () {
+    const vcf = loadC().map(c => 'BEGIN:VCARD\nVERSION:3.0\nFN:' + String(c.name).replace(/\r?\n/g, ' ') + '\nTEL;TYPE=CELL:' + String(c.phone || '').replace(/\r?\n/g, ' ') + '\nEND:VCARD').join('\n');
+    const url = URL.createObjectURL(new Blob([vcf], { type: 'text/vcard;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'kontak-pesaner.vcf'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000); toast('Kontak diekspor ke .vcf');
+  };
+  window.telImport = function (input) {
+    const f = input && input.files && input.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      const cards = String(rd.result || '').split(/BEGIN:VCARD/i).slice(1), list = loadC(); let n = 0;
+      cards.forEach(b => { const fn = (b.match(/FN[^:]*:(.+)/i) || [])[1], tel = (b.match(/TEL[^:]*:(.+)/i) || [])[1]; if (fn && tel) { list.unshift({ id: 'c-' + Date.now() + '-' + n, name: fn.trim(), phone: tel.trim(), peerId: '' }); n++; } });
+      saveC(list); renderContacts(); toast(n + ' kontak berhasil diimpor'); input.value = '';
+    };
+    rd.readAsText(f);
+  };
 })();
 
 </script>
