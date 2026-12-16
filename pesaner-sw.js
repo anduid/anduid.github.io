@@ -5,7 +5,7 @@
  *   Backend mengirim data-message murni (tanpa blok "notification"), jadi SW inilah yang menampilkan notifikasinya
  *   -> tidak ada notifikasi ganda, dan klik notifikasi langsung membuka chat yang tepat.
  * Panggilan API (Google Apps Script) dan semua non-GET TIDAK pernah di-cache. */
-const VERSION = 'pesaner-v3';
+const VERSION = 'pesaner-v4';
 const PESANER_API = 'https://script.google.com/macros/s/AKfycbyohmBDHfhqdb7Vc8GXp49q0MXzL8eI0LJSZ9eogoRQmHCqGU95bAEBxpPSUx9MhY02/exec';
 const APP_PATHS = ['/pesaner', '/pesaner.html', '/pesaner/'];  // hanya halaman Pesaner yang disentuh SW; blog & halaman lain andu.my.id lewat normal
 const CORE = ['/pesaner', '/pesaner.webmanifest', '/pesaner-icons/icon-192.png', '/pesaner-icons/icon-512.png', '/pesaner-icons/badge-96.png'];
@@ -97,7 +97,7 @@ self.addEventListener('push', (event) => {
   try { p = event.data ? event.data.json() : {}; } catch (e) { p = { title: 'Pesaner', body: event.data ? event.data.text() : '' }; }
   const d = (p.data && typeof p.data === 'object') ? p.data : p;
   const n = (p.notification && typeof p.notification === 'object') ? p.notification : {};
-  if (d.type === 'incoming_call') { event.waitUntil(handleCallPush(d)); return; }   // telepon masuk (andu OS Telepon / Pesaner)
+  if (d.type === 'incoming_call' || d.type === 'call') { event.waitUntil(handleCallPush(d)); return; }   // telepon masuk (andu OS Telepon / Pesaner)
 
   const title = d.title || n.title || d.senderName || 'Pesaner';
   const body = d.body || n.body || d.message || '';
