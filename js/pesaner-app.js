@@ -3782,6 +3782,7 @@ function updateChatInputMode() {
 
 async function chatStartVoiceNote() {
   if (chatIsRecording || !activeChatUsername) return;
+  if (window.anduCallBusy && window.anduCallBusy()) { showToast('Selesaikan panggilan dulu', 'error'); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     showToast('Perekaman suara tidak didukung di perangkat ini', 'error');
     return;
@@ -4002,6 +4003,7 @@ function attPickMime(list) {
 async function attCapture(ctx, mode) {
   if (!attReady(ctx)) return;
   document.getElementById(ctx + '-attach-menu').classList.add('hidden');
+  if (window.anduCallBusy && window.anduCallBusy()) { showToast('Selesaikan panggilan dulu', 'error'); return; }
   const canMedia = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   const canRec = !!window.MediaRecorder;
   const nativeInput = mode === 'photo' ? ctx + '-cam-photo' : (mode === 'video' ? ctx + '-cam-video' : null);

@@ -205,6 +205,12 @@ function showNotice(text, isErr) {
   const STUN_ONLY = ICE_SERVERS.slice();
   let iceExpiry = 0;
   let iceJob = null;
+  const ICE_CACHE = 'pesaner_ice_v1';
+  try {
+    const c = JSON.parse(localStorage.getItem(ICE_CACHE) || 'null');
+    if (c && c.exp > Date.now() + 600000 && c.list && c.list.length) { ICE_SERVERS.splice(0, ICE_SERVERS.length, ...STUN_ONLY, ...c.list); iceExpiry = c.exp; }
+  } catch (e) {}
+  window.addEventListener('online', () => { if (Date.now() >= iceExpiry) ensureIce(); });
   function ensureIce() {
     if (!TURN_ENDPOINT || Date.now() < iceExpiry) return Promise.resolve();
     if (!iceJob) {
@@ -212,7 +218,8 @@ function showNotice(text, isErr) {
         const ctl = new AbortController();
         const tm = setTimeout(() => ctl.abort(), 4000);
         try {
-          const res = await fetch(TURN_ENDPOINT, { signal: ctl.signal, cache: 'no-store' });
+          const get = () => fetch(TURN_ENDPOINT, { signal: ctl.signal, cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r; });
+          const res = await get().catch(() => new Promise(r => setTimeout(r, 400)).then(get));
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const list = [].concat((await res.json()).iceServers || [])
             // port 53 diblokir browser dan hanya memperlambat penyambungan
@@ -222,6 +229,7 @@ function showNotice(text, isErr) {
           // diubah di tempat agar koneksi PeerJS berikutnya memakai daftar baru
           ICE_SERVERS.splice(0, ICE_SERVERS.length, ...STUN_ONLY, ...list);
           iceExpiry = Date.now() + 3 * 3600000;
+          try { localStorage.setItem(ICE_CACHE, JSON.stringify({ exp: iceExpiry, list })); } catch (e) {}
         } catch (e) {
           console.warn('[Telepon] TURN tidak tersedia, memakai STUN:', e.message);
         } finally {
@@ -231,6 +239,40 @@ function showNotice(text, isErr) {
       })();
     }
     return iceJob;
+  }
+
+  // Tes dari konsol: await anduTestTurn()  -> true bila server TURN benar-benar memberi jalur relay
+  window.anduTestTurn = async function () {
+    await ensureIce();
+    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS, iceTransportPolicy: 'relay' });
+    try {
+      pc.createDataChannel('tes');
+      const found = new Promise(resolve => {
+        pc.onicecandidate = e => { if (e.candidate) resolve(true); else resolve(false); };
+        setTimeout(() => resolve(false), 8000);
+      });
+      await pc.setLocalDescription(await pc.createOffer());
+      return await found;
+    } finally { pc.close(); }
+  };
+
+  // Lewat relay TURN bitrate video diturunkan agar lancar dan hemat kuota
+  async function tuneSenders(pc) {
+    try {
+      const stats = await pc.getStats();
+      let pair = null;
+      stats.forEach(r => { if (r.type === 'transport' && r.selectedCandidatePairId) pair = stats.get(r.selectedCandidatePairId); });
+      if (!pair) stats.forEach(r => { if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') pair = r; });
+      const relay = !!pair && [pair.localCandidateId, pair.remoteCandidateId].some(id => (stats.get(id) || {}).candidateType === 'relay');
+      console.info('[Telepon] jalur:', relay ? 'relay TURN' : 'langsung');
+      for (const s of pc.getSenders()) {
+        if (!s.track || s.track.kind !== 'video') continue;
+        const p = s.getParameters();
+        if (!p.encodings || !p.encodings.length) continue;
+        p.encodings[0].maxBitrate = relay ? 600000 : 1200000;
+        await s.setParameters(p);
+      }
+    } catch (e) {}
   }
 
   function resolveOwnShortId() {
@@ -364,6 +406,10 @@ function showNotice(text, isErr) {
     document.getElementById('lblMute').textContent = 'Senyapkan';
     document.getElementById('lblCam').textContent = 'Kamera';
     setCallHudUI(initialStatus, false);
+    camOff = false; micOff = false;
+    if (localStream) localStream.getTracks().forEach(watchTrack);
+    showLocal();
+    keepAwake();
   }
 
   // Pindah speaker telepon (earpiece) <-> loudspeaker. Hanya jalan bila browser/HP menyediakan earpiece sebagai output.
@@ -426,6 +472,7 @@ function showNotice(text, isErr) {
     stopRingback();
     stopRingtone();
     stopVoiceVisualizer();
+    releaseAwake();
     clearInterval(timerIv); timerIv = null;
     clearTimeout(unansweredTm); unansweredTm = null;
     clearTimeout(connectTm); connectTm = null;
@@ -470,7 +517,7 @@ function showNotice(text, isErr) {
       const ra = document.getElementById('remoteAudio');
       if (rv) {
         // Video hanya untuk gambar; suara diputar lewat <audio> agar tidak dobel/terblokir
-        if (callWithVideo) { rv.srcObject = remoteStream; rv.muted = true; }
+        if (callWithVideo) { rv.muted = true; if (rv.srcObject !== remoteStream) rv.srcObject = remoteStream; playEl(rv); }
         else rv.srcObject = null;
       }
       if (ra) {
@@ -490,6 +537,23 @@ function showNotice(text, isErr) {
       }
       if (!callWithVideo) startVoiceVisualizer(remoteStream);
       startConnectedTimer();
+      setTimeout(() => { if (activeMediaCall === call && call.peerConnection) tuneSenders(call.peerConnection); }, 2000);
+    });
+    const pc = call.peerConnection;
+    if (pc) pc.addEventListener('iceconnectionstatechange', () => {
+      if (activeMediaCall !== call) return;
+      const st = pc.iceConnectionState;
+      clearTimeout(call.__netTm);
+      if (st === 'disconnected' || st === 'failed') {
+        showNotice('Jaringan tidak stabil, menyambung ulang…', true);
+        call.__netTm = setTimeout(() => {
+          if (activeMediaCall === call && callState !== 'idle') cleanupAllCallState('Koneksi terputus', true);
+        }, 20000);
+      } else if (st === 'connected' || st === 'completed') {
+        window.hideNotice();
+        resumeCall();
+        tuneSenders(pc);
+      }
     });
     call.on('close', () => {
       if (callState === 'connected') {
@@ -569,6 +633,7 @@ function showNotice(text, isErr) {
         stopRingback();
         clearTimeout(unansweredTm);
         setCallHudUI(`Menyambungkan suara @${currentPeerLabel}…`, false);
+        if (!answerTm) answerTm = setTimeout(() => { if (callState === 'calling') cleanupAllCallState(`Gagal tersambung ke @${currentPeerLabel}`, true); }, 30000);
       }
       else if (sig === 'cancelled' && !isCaller) {
         if (callState === 'ringing_in' || callState === 'connecting') endIncomingAsMissed();
@@ -611,7 +676,7 @@ function showNotice(text, isErr) {
 
     peer = new window.Peer(desiredFull, {
       debug: 0,
-      config: { iceServers: ICE_SERVERS }
+      config: { iceServers: ICE_SERVERS, iceCandidatePoolSize: 1 }
     });
 
     peer.anduWanted = desiredFull;
@@ -632,6 +697,7 @@ function showNotice(text, isErr) {
     peer.on('error', (err) => {
       if (err && err.type === 'peer-unavailable') {
         if (callState === 'calling') {
+          if (sigConn && !sigConn.open) sigConn.__at = 0;
           if (pushSentForCall) {
             setCallHudUI(`Push terkirim ke @${currentPeerLabel} — menunggu dibuka…`, false);
           } else {
@@ -698,10 +764,7 @@ function showNotice(text, isErr) {
     const _iceP = ensureIce();
     if (callState !== 'idle') return;
     try {
-      localStream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-        video: withVideo ? { facingMode: 'user' } : false
-      });
+      localStream = await getCallMedia(withVideo);
     } catch (e) {
       showNotice('Izin mikrofon/kamera ditolak peramban. Klik ikon gembok di bilah alamat untuk mengizinkan.', true);
       return;
@@ -721,12 +784,16 @@ function showNotice(text, isErr) {
 
     const attemptPeerConnect = () => {
       if (callState !== 'calling' || (sigConn && sigConn.open)) return;
+      // jangan menumpuk koneksi selagi percobaan sebelumnya masih berjalan
+      if (sigConn && Date.now() - (sigConn.__at || 0) < 8000) return;
       const conn = peer.connect(targetFull, {
         reliable: true,
         metadata: { kind: 'andu-call-sig', from: myShortId, callId: activeCallId, video: !!withVideo }
       });
+      conn.__at = Date.now();
       bindSignalConn(conn, true);
       conn.on('open', () => {
+        if (sigConn !== conn) { try { conn.close(); } catch (e) {} return; }
         clearTimeout(connectTm);
         clearInterval(retryIv); retryIv = null;
         if (callState !== 'calling') return;
@@ -802,7 +869,7 @@ function showNotice(text, isErr) {
 
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: !!callWithVideo });
+      stream = await getCallMedia(callWithVideo);
     } catch (e) {
       if (callState !== 'connecting' || activeCallId !== cid) return;
       // Jangan menolak otomatis: beri kesempatan mengizinkan mikrofon lalu ketuk Terima lagi
@@ -817,6 +884,7 @@ function showNotice(text, isErr) {
     await ensureIce();
     if (callState !== 'connecting' || activeCallId !== cid) { stream.getTracks().forEach(t => t.stop()); return; }
     localStream = stream;
+    facingMode = 'user';
     window.AnduCalls.done(cid, currentPeerLabel, 'accept');
 
     const lv = document.getElementById('localVideo');
@@ -871,37 +939,170 @@ function showNotice(text, isErr) {
     if (!localStream) return;
     const track = localStream.getAudioTracks()[0]; if (!track) return;
     track.enabled = !track.enabled;
+    micOff = !track.enabled;
     document.getElementById('btnMute').classList.toggle('off', !track.enabled);
     document.getElementById('lblMute').textContent = track.enabled ? 'Senyapkan' : 'Bunyikan';
   };
-  window.toggleCamera = function () {
-    if (!localStream) return;
-    const track = localStream.getVideoTracks()[0]; if (!track) return;
-    track.enabled = !track.enabled;
-    document.getElementById('btnCam').classList.toggle('off', !track.enabled);
-    document.getElementById('lblCam').textContent = track.enabled ? 'Kamera' : 'Kamera mati';
-  };
-  window.flipCamera = async function () {
-    if (!localStream || !callWithVideo) return;
-    facingMode = facingMode === 'user' ? 'environment' : 'user';
+  // ===== Kamera & mikrofon: ganti, pulihkan, jaga tetap hidup =====
+  let mediaBusy = false;
+  let camOff = false;
+  let micOff = false;
+  let wakeLock = null;
+
+  const videoConstraints = extra => Object.assign({ width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } }, extra);
+  const inCall = cid => callState !== 'idle' && activeCallId === cid && !!localStream;
+
+  function playEl(el) { if (el && el.srcObject) { const p = el.play(); if (p) p.catch(() => {}); } }
+
+  function showLocal() {
+    const lv = document.getElementById('localVideo');
+    if (!lv || !localStream || !callWithVideo) return;
+    lv.muted = true;
+    lv.srcObject = new MediaStream(localStream.getTracks()); // objek baru agar preview tidak membeku
+    lv.style.transform = facingMode === 'user' ? 'scaleX(-1)' : 'none';
+    playEl(lv);
+  }
+
+  function senderFor(kind) {
+    const pc = activeMediaCall && activeMediaCall.peerConnection;
+    if (!pc) return null;
+    const t = pc.getTransceivers().find(x => x.receiver && x.receiver.track && x.receiver.track.kind === kind);
+    return t ? t.sender : null;
+  }
+
+  async function useTrack(track) {
+    const kind = track.kind;
+    localStream.getTracks().filter(t => t.kind === kind && t !== track).forEach(t => { localStream.removeTrack(t); t.stop(); });
+    if (!localStream.getTracks().includes(track)) localStream.addTrack(track);
+    track.enabled = kind === 'video' ? !camOff : !micOff;
+    watchTrack(track);
+    const sender = senderFor(kind);
+    if (sender) await sender.replaceTrack(track);
+    if (kind === 'video') showLocal();
+  }
+
+  // Sistem bisa merebut kamera/mik (layar mati, telepon GSM, aplikasi lain): ambil lagi
+  function watchTrack(track) {
+    if (track.__watched) return;
+    track.__watched = true;
+    const check = () => {
+      if (localStream && localStream.getTracks().includes(track) && (track.readyState === 'ended' || track.muted)) recoverMedia();
+    };
+    track.addEventListener('ended', () => setTimeout(check, 500));
+    track.addEventListener('mute', () => setTimeout(check, 3000));
+  }
+
+  async function openCamera(facing, avoidId) {
+    const tries = [{ facingMode: { exact: facing } }];
     try {
-      const newStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode } });
-      const newTrack = newStream.getVideoTracks()[0];
-      const oldTrack = localStream.getVideoTracks()[0];
-      if (oldTrack) { localStream.removeTrack(oldTrack); oldTrack.stop(); }
-      localStream.addTrack(newTrack);
-      const lv = document.getElementById('localVideo');
-      if (lv) lv.srcObject = localStream;
-      if (activeMediaCall && activeMediaCall.peerConnection) {
-        const sender = activeMediaCall.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
-        if (sender) sender.replaceTrack(newTrack);
+      const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.deviceId);
+      const i = cams.findIndex(d => d.deviceId === avoidId);
+      if (avoidId && cams.length > 1) tries.push({ deviceId: { exact: cams[(i + 1) % cams.length].deviceId } });
+    } catch (e) {}
+    if (!avoidId) tries.push({ facingMode: facing }, {});
+    let lastErr;
+    for (const c of tries) {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraints(c) });
+        return s.getVideoTracks()[0];
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error('Kamera tidak tersedia');
+  }
+
+  // Kamera lama WAJIB dimatikan dulu: banyak HP tidak bisa membuka dua kamera sekaligus
+  async function restartCamera(facing, switching) {
+    const cid = activeCallId;
+    const old = localStream.getVideoTracks()[0];
+    const oldId = old && old.getSettings ? old.getSettings().deviceId : '';
+    if (old) old.stop();
+    let track, failed = false;
+    try {
+      track = await openCamera(facing, switching ? oldId : '');
+    } catch (e) {
+      failed = true;
+      if (!inCall(cid)) return false;
+      try { track = await openCamera(facingMode, ''); } catch (e2) { return false; }
+    }
+    if (!inCall(cid)) { track.stop(); return false; }
+    if (!failed) facingMode = facing;
+    await useTrack(track);
+    return !failed;
+  }
+
+  async function recoverMedia() {
+    if (mediaBusy || document.hidden || callState === 'idle' || !localStream) return;
+    mediaBusy = true;
+    const cid = activeCallId;
+    try {
+      const a = localStream.getAudioTracks()[0];
+      if (a && (a.readyState === 'ended' || a.muted)) {
+        const s = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        if (inCall(cid)) await useTrack(s.getAudioTracks()[0]);
+        else s.getTracks().forEach(t => t.stop());
+      }
+      if (callWithVideo && inCall(cid)) {
+        const v = localStream.getVideoTracks()[0];
+        if (!v || v.readyState === 'ended' || v.muted) await restartCamera(facingMode, false);
       }
     } catch (e) {
-      toast('Kamera kedua tidak tersedia');
+      console.warn('[Telepon] gagal memulihkan media:', e);
+    } finally {
+      mediaBusy = false;
+    }
+  }
+
+  async function keepAwake() {
+    try {
+      if (!navigator.wakeLock || document.hidden || callState === 'idle' || (wakeLock && !wakeLock.released)) return;
+      const lock = await navigator.wakeLock.request('screen');
+      if (callState === 'idle') lock.release(); else wakeLock = lock;
+    } catch (e) {}
+  }
+  function releaseAwake() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
+
+  function resumeCall() {
+    if (document.hidden || callState === 'idle') return;
+    keepAwake();
+    recoverMedia();
+    ['remoteVideo', 'remoteAudio', 'localVideo'].forEach(id => playEl(document.getElementById(id)));
+  }
+  document.addEventListener('visibilitychange', resumeCall);
+  window.addEventListener('pageshow', resumeCall);
+
+  window.toggleCamera = function () {
+    if (!localStream) return;
+    camOff = !camOff;
+    localStream.getVideoTracks().forEach(t => { t.enabled = !camOff; });
+    document.getElementById('btnCam').classList.toggle('off', camOff);
+    document.getElementById('lblCam').textContent = camOff ? 'Kamera mati' : 'Kamera';
+    if (!camOff) recoverMedia();
+  };
+  window.flipCamera = async function () {
+    if (!localStream || !callWithVideo || mediaBusy) return;
+    mediaBusy = true;
+    const cid = activeCallId;
+    try {
+      const ok = await restartCamera(facingMode === 'user' ? 'environment' : 'user', true);
+      if (!ok && inCall(cid)) toast('Kamera lain tidak bisa dibuka');
+    } catch (e) {
+      console.warn('[Telepon] gagal ganti kamera:', e);
+      toast('Gagal mengganti kamera');
+    } finally {
+      mediaBusy = false;
     }
   };
 
-  
+  // Kamera/mik pertama kali: bila batasan ditolak perangkat, coba versi paling sederhana
+  async function getCallMedia(withVideo) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo ? videoConstraints({ facingMode: 'user' }) : false });
+    } catch (e) {
+      if (!withVideo || e.name === 'NotAllowedError') throw e;
+      return navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+    }
+  }
+
   // ===== Integrasi Pesaner =====
   function handleAutoIncomingFromPush(caller, isVideo, callId, callerName) {
     if (!caller) return;
