@@ -1,20 +1,138 @@
-/* Pesaner — Service Worker
- * - Cache ringan agar aplikasi bisa dibuka cepat/offline (network-first untuk halaman, stale-while-revalidate untuk aset)
- * - Menampilkan notifikasi lewat registration.showNotification (wajib di Android) + menangani klik notifikasi
- * - Handler "push" menerima pesan Firebase Cloud Messaging (FCM) dari Apps Script (code.gs) walau aplikasi DITUTUP.
- *   Backend mengirim data-message murni (tanpa blok "notification"), jadi SW inilah yang menampilkan notifikasinya
- *   -> tidak ada notifikasi ganda, dan klik notifikasi langsung membuka chat yang tepat.
- * Panggilan API (Google Apps Script) dan semua non-GET TIDAK pernah di-cache. */
-const VERSION = 'pesaner-v4';
-const PESANER_API = 'https://script.google.com/macros/s/AKfycbyohmBDHfhqdb7Vc8GXp49q0MXzL8eI0LJSZ9eogoRQmHCqGU95bAEBxpPSUx9MhY02/exec';
-const APP_PATHS = ['/pesaner', '/pesaner.html', '/pesaner/'];  // hanya halaman Pesaner yang disentuh SW; blog & halaman lain andu.my.id lewat normal
-const CORE = ['/pesaner', '/pesaner.webmanifest', '/pesaner-icons/icon-192.png', '/pesaner-icons/icon-512.png', '/pesaner-icons/badge-96.png'];
-const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'unpkg.com'];
+/* Pesaner — Service Worker (v5)
+ * - Cache ringan & aman: network-first untuk halaman Pesaner, stale-while-revalidate untuk aset statis & CDN
+ * - Deteksi otomatis host: aman untuk andu.my.id/pesaner (tidak menyentuh blog) maupun root pesaner.andu.my.id/
+ * - Push FCM untuk chat & telepon saat background/tertutup + memicu 'pesaner-chat-push' untuk #pn-push-sync
+ * - Menyimpan token sesi di IndexedDB SW agar aksi Tolak telepon background tetap terautentikasi di code.gs
+ * - Panggilan API Apps Script, Firebase RTDB, dan semua non-GET TIDAK pernah di-cache. */
 
+const VERSION = 'pesaner-v5';
+const PESANER_API = 'https://script.google.com/macros/s/AKfycbyohmBDHfhqdb7Vc8GXp49q0MXzL8eI0LJSZ9eogoRQmHCqGU95bAEBxpPSUx9MhY02/exec';
+
+const IS_SUBDOMAIN = self.location.hostname.indexOf('pesaner.') === 0;
+const APP_ROOT = IS_SUBDOMAIN ? '/' : '/pesaner';
+const APP_PATHS = IS_SUBDOMAIN
+  ? ['/', '/index.html', '/pesaner', '/pesaner.html', '/pesaner/']
+  : ['/pesaner', '/pesaner.html', '/pesaner/'];
+
+const CORE = [
+  APP_ROOT,
+  '/pesaner.webmanifest',
+  '/pesaner-icons/icon-192.png',
+  '/pesaner-icons/icon-512.png',
+  '/pesaner-icons/badge-96.png',
+  '/assets/piner/piner-loader.webp'
+];
+
+const CDN_HOSTS = [
+  'cdn.tailwindcss.com',
+  'cdn.jsdelivr.net',
+  'cdnjs.cloudflare.com',
+  'fonts.googleapis.com',
+  'fonts.gstatic.com',
+  'unpkg.com'
+];
+
+const BYPASS_HOST_PARTS = [
+  'script.google.com',
+  'googleusercontent.com',
+  'firebasedatabase.app',
+  'firebaseio.com',
+  'googleapis.com',
+  'googletagmanager.com',
+  'google-analytics.com'
+];
+
+const ICON = '/pesaner-icons/icon-192.png';
+const BADGE = '/pesaner-icons/badge-96.png';
+
+// ===== Mini IndexedDB (simpan token sesi untuk aksi background seperti Tolak telepon) =====
+const SW_DB_NAME = 'pesaner-sw-meta';
+const SW_STORE = 'kv';
+
+function openSwDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(SW_DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(SW_STORE)) db.createObjectStore(SW_STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function swKvSet(key, value) {
+  try {
+    const db = await openSwDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(SW_STORE, 'readwrite');
+      const store = tx.objectStore(SW_STORE);
+      if (value) store.put(String(value), key);
+      else store.delete(key);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch (e) {}
+}
+
+async function swKvGet(key) {
+  try {
+    const db = await openSwDb();
+    const val = await new Promise((resolve, reject) => {
+      const tx = db.transaction(SW_STORE, 'readonly');
+      const req = tx.objectStore(SW_STORE).get(key);
+      req.onsuccess = () => resolve(req.result || '');
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return val;
+  } catch (e) {
+    return '';
+  }
+}
+
+// ===== Helper URL & Client =====
+function isPesanerUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    if (u.origin !== self.location.origin) return false;
+    return IS_SUBDOMAIN ? true : u.pathname.indexOf('/pesaner') === 0;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function allWins() {
+  return self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+}
+
+async function pesanerWins() {
+  const wins = await allWins();
+  return wins.filter(c => isPesanerUrl(c.url));
+}
+
+function tellClients(wins, msg) {
+  wins.forEach(c => {
+    try { c.postMessage(msg); } catch (e) {}
+  });
+}
+
+function buildAppUrl(paramsObj) {
+  const qs = new URLSearchParams();
+  Object.keys(paramsObj || {}).forEach((k) => {
+    const v = paramsObj[k];
+    if (v !== undefined && v !== null && String(v) !== '') qs.set(k, String(v));
+  });
+  const q = qs.toString();
+  return q ? (APP_ROOT + '?' + q) : APP_ROOT;
+}
+
+// ===== Lifecycle =====
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(VERSION);
-    await Promise.all(CORE.map(u => cache.add(u).catch(() => {}))); // satu gagal tidak membatalkan yang lain
+    await Promise.all(CORE.map(u => cache.add(u).catch(() => {})));
     await self.skipWaiting();
   })());
 });
@@ -22,99 +140,171 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k.startsWith('pesaner-') && k !== VERSION).map(k => caches.delete(k)));
+    await Promise.all(
+      keys.filter(k => k.startsWith('pesaner-') && k !== VERSION).map(k => caches.delete(k))
+    );
     await self.clients.claim();
   })());
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+  const msg = event.data || {};
+  if (msg.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+    return;
+  }
+  if (msg.type === 'SET_SESSION_TOKEN') {
+    event.waitUntil(swKvSet('session_token', msg.token || ''));
+    return;
+  }
+  if (msg.type === 'TEST_LOCAL_NOTIF') {
+    event.waitUntil(
+      self.registration.showNotification(msg.title || 'Tes Notifikasi Pesaner', {
+        body: msg.body || 'Service Worker aktif. Perangkat ini siap menerima notifikasi chat & telepon.',
+        tag: 'pesaner-local-test',
+        renotify: true,
+        icon: ICON,
+        badge: BADGE,
+        vibrate: [150, 80, 150],
+        data: { tab: 'chat' }
+      })
+    );
+  }
 });
 
+// ===== Fetch Strategy =====
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.hostname.indexOf('script.google.com') !== -1 || url.hostname.indexOf('googleusercontent.com') !== -1) return;
 
-  const isApp = APP_PATHS.indexOf(url.pathname) !== -1;
-  const isOwnAsset = url.origin === self.location.origin && (url.pathname.indexOf('/pesaner-icons/') === 0 || url.pathname === '/pesaner.webmanifest');
+  const url = new URL(req.url);
+  if (BYPASS_HOST_PARTS.some(h => url.hostname.indexOf(h) !== -1)) return;
+
+  const isSameOrigin = url.origin === self.location.origin;
+  const isApp = isSameOrigin && APP_PATHS.indexOf(url.pathname) !== -1;
+  const isOwnAsset = isSameOrigin && (
+    url.pathname.indexOf('/pesaner-icons/') === 0 ||
+    url.pathname.indexOf('/assets/piner/') === 0 ||
+    url.pathname.indexOf('/vendor/') === 0 ||
+    url.pathname.indexOf('/js/') === 0 ||
+    url.pathname === '/pesaner.webmanifest' ||
+    url.pathname === '/pesaner-channels.js'
+  );
   const isCdn = CDN_HOSTS.indexOf(url.hostname) !== -1;
-  if (!(isApp || isOwnAsset || isCdn)) return; // bukan urusan Pesaner: biarkan browser
+
+  if (!(isApp || isOwnAsset || isCdn)) return;
 
   // Halaman utama: network-first, fallback ke cache saat offline
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
+      const cache = await caches.open(VERSION);
       try {
         const res = await fetch(req);
-        const cache = await caches.open(VERSION);
-        cache.put(req, res.clone()).catch(() => {});
+        if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
         return res;
       } catch (e) {
-        const cache = await caches.open(VERSION);
-        return (await cache.match(req, { ignoreSearch: true })) || (await cache.match('/pesaner')) || Response.error();
+        return (await cache.match(req, { ignoreSearch: true }))
+          || (await cache.match(APP_ROOT))
+          || Response.error();
       }
     })());
     return;
   }
 
   // Aset statis Pesaner & CDN: stale-while-revalidate
-  {
-    event.respondWith((async () => {
-      const cache = await caches.open(VERSION);
-      const cached = await cache.match(req);
-      const net = fetch(req).then(res => { if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone()).catch(() => {}); return res; }).catch(() => null);
-      return cached || (await net) || Response.error();
-    })());
-  }
+  event.respondWith((async () => {
+    const cache = await caches.open(VERSION);
+    const cached = await cache.match(req);
+    const net = fetch(req).then((res) => {
+      if (res && (res.ok || res.type === 'opaque')) {
+        cache.put(req, res.clone()).catch(() => {});
+      }
+      return res;
+    }).catch(() => null);
+    return cached || (await net) || Response.error();
+  })());
 });
 
+// ===== Klik Notifikasi =====
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const data = event.notification.data || {};
-  if (data.type === 'incoming_call') { event.waitUntil(handleCallClick(event.action, data)); return; }
+  if (data.type === 'incoming_call') {
+    event.waitUntil(handleCallClick(event.action, data));
+    return;
+  }
+
   event.waitUntil((async () => {
-    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const c of list) {
+    const wins = await pesanerWins();
+    for (const c of wins) {
       if ('focus' in c) {
-        await c.focus();
-        c.postMessage({ type: 'pesaner-open', data });
+        try { await c.focus(); } catch (e) {}
+        try { c.postMessage({ type: 'pesaner-open', data }); } catch (e) {}
         return;
       }
     }
-    // Aplikasi benar-benar tertutup: buka jendela baru (halaman akan membuka tab yang sesuai)
-    const tab = data.tab ? ('?pwa=' + encodeURIComponent(data.tab)) : '';
-    const w = await self.clients.openWindow('/pesaner' + tab);
-    if (w) setTimeout(() => { try { w.postMessage({ type: 'pesaner-open', data }); } catch (e) {} }, 3500);
+    // Cold-start: bawa tujuan chat lewat URL agar langsung terbuka meski koneksi HP lambat
+    const targetUrl = buildAppUrl({
+      pwa: data.tab || 'chat',
+      chatKey: data.chatKey || '',
+      chatType: data.chatType || '',
+      chatName: data.chatName || ''
+    });
+    const w = await self.clients.openWindow(targetUrl);
+    if (w) {
+      setTimeout(() => {
+        try { w.postMessage({ type: 'pesaner-open', data }); } catch (e) {}
+      }, 2500);
+    }
   })());
 });
 
 // ===== PUSH (FCM) =====
-// Format payload yang diterima dari FCM: { data: {...}, ... } (data-message dari code.gs).
-// Field yang dipakai: title, body, tag, tab, chatKey, chatType, chatName.
 self.addEventListener('push', (event) => {
   let p = {};
-  try { p = event.data ? event.data.json() : {}; } catch (e) { p = { title: 'Pesaner', body: event.data ? event.data.text() : '' }; }
+  try {
+    p = event.data ? event.data.json() : {};
+  } catch (e) {
+    p = { title: 'Pesaner', body: event.data ? event.data.text() : '' };
+  }
+
   const d = (p.data && typeof p.data === 'object') ? p.data : p;
   const n = (p.notification && typeof p.notification === 'object') ? p.notification : {};
-  if (d.type === 'incoming_call' || d.type === 'call') { event.waitUntil(handleCallPush(d)); return; }   // telepon masuk (andu OS Telepon / Pesaner)
+
+  if (d.type === 'incoming_call' || d.type === 'call') {
+    event.waitUntil(handleCallPush(d));
+    return;
+  }
 
   const title = d.title || n.title || d.senderName || 'Pesaner';
-  const body = d.body || n.body || d.message || '';
-  const tag = d.tag || n.tag || 'pesaner-push';
+  const body = d.body || n.body || d.message || 'Pesan baru masuk';
+  const tag = d.tag || n.tag || (d.chatKey ? ('pesaner-chat-' + d.chatKey) : 'pesaner-push');
 
   event.waitUntil((async () => {
-    // Kalau jendela Pesaner sedang terlihat & fokus, aplikasi sudah menampilkan pesan sendiri -> jangan dobel.
-    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const wins = await pesanerWins();
+    // Wajib kirim ke halaman agar #pn-push-sync menarik pesan instan & menandai push aktif
+    tellClients(wins, {
+      type: 'pesaner-chat-push',
+      data: {
+        tab: d.tab || 'chat',
+        chatKey: d.chatKey || '',
+        chatType: d.chatType || 'personal',
+        chatName: d.chatName || '',
+        sentAt: Number(d.sentAt || d.timestamp || Date.now())
+      }
+    });
+
+    // Jika jendela Pesaner sedang aktif & fokus di layar, tidak perlu notifikasi OS ganda
     if (wins.some(c => c.visibilityState === 'visible' && c.focused)) return;
 
     await self.registration.showNotification(title, {
       body,
       tag,
       renotify: true,
-      icon: '/pesaner-icons/icon-192.png',
-      badge: '/pesaner-icons/badge-96.png',
+      icon: ICON,
+      badge: BADGE,
       vibrate: [120, 60, 120],
+      timestamp: Number(d.sentAt || d.timestamp || Date.now()),
       data: {
         tab: d.tab || 'chat',
         chatKey: d.chatKey || '',
@@ -125,84 +315,217 @@ self.addEventListener('push', (event) => {
   })());
 });
 
+// ===== TELEPON: Push Panggilan Masuk =====
+function fmtClock(ts) {
+  try {
+    return new Date(ts)
+      .toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })
+      .replace('.', ':') + ' WIB';
+  } catch (e) {
+    return '';
+  }
+}
 
-// ===== TELEPON: push panggilan masuk (walau aplikasi ditutup) =====
-const ICON = '/pesaner-icons/icon-192.png', BADGE = '/pesaner-icons/badge-96.png';
-async function allWins() { return self.clients.matchAll({ type: 'window', includeUncontrolled: true }); }
-function tellClients(wins, msg) { wins.forEach(c => { try { c.postMessage(msg); } catch (e) {} }); }
-function fmtClock(ts) { try { return new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace('.', ':') + ' WIB'; } catch (e) { return ''; } }
 function callInfo(d) {
   const caller = String(d.caller || d.fromUsername || '');
   return {
-    caller, toUsername: String(d.toUsername || ''), callId: String(d.callId || ''),
+    caller,
+    toUsername: String(d.toUsername || ''),
+    callId: String(d.callId || ''),
     callerName: String(d.callerName || d.senderName || caller || 'Pengguna andu'),
     isVideo: d.video === '1' || d.video === 'true' || d.video === true,
     callEvent: String(d.callEvent || 'ring'),
     sentAt: Number(d.sentAt || d.timestamp || 0)
   };
 }
+
+async function closeByTag(tag) {
+  try {
+    const list = await self.registration.getNotifications({ tag });
+    list.forEach(item => item.close());
+  } catch (e) {}
+}
+
 async function handleCallPush(d) {
-  const c = callInfo(d), tag = d.tag || ('andu-call-' + c.caller);
+  const c = callInfo(d);
+  const tag = d.tag || ('andu-call-' + c.caller);
   const ageMs = c.sentAt > 0 ? (Date.now() - c.sentAt) : 0;
-  const wins = await allWins();
-  const base = { type: 'andu-call-push', callEvent: c.callEvent, callId: c.callId, caller: c.caller, toUsername: c.toUsername, callerName: c.callerName, video: c.isVideo, sentAt: c.sentAt };
+  // Lindungi dari selisih jam HP ekstrem: hanya dianggap basi bila 50 detik s.d. 24 jam
+  const isStale = c.sentAt > 0 && ageMs > 50000 && ageMs < 86400000;
+  const wins = await pesanerWins();
+
+  const base = {
+    type: 'andu-call-push',
+    callEvent: c.callEvent,
+    callId: c.callId,
+    caller: c.caller,
+    toUsername: c.toUsername,
+    callerName: c.callerName,
+    video: c.isVideo,
+    sentAt: c.sentAt
+  };
 
   if (c.callEvent === 'test') {
-    await self.registration.showNotification('Tes notifikasi telepon berhasil', { body: 'Perangkat ini siap menerima telepon Pesaner.', tag: 'andu-test-push', renotify: true, icon: ICON, badge: BADGE, data: { type: 'incoming_call', callEvent: 'test' } });
+    await self.registration.showNotification('Tes notifikasi telepon berhasil', {
+      body: 'Perangkat ini siap menerima telepon Pesaner.',
+      tag: 'andu-test-push',
+      renotify: true,
+      icon: ICON,
+      badge: BADGE,
+      vibrate: [200, 100, 200],
+      data: { type: 'incoming_call', callEvent: 'test' }
+    });
     return;
   }
-  // Pembatalan penelpon, atau push yang sudah basi (> 50 detik)
-  if (c.callEvent === 'cancel' || (c.callEvent === 'ring' && ageMs > 50000)) {
-    (await self.registration.getNotifications({ tag })).forEach(i => i.close());
+
+  // Pembatalan penelepon atau push panggilan yang sudah basi
+  if (c.callEvent === 'cancel' || (c.callEvent === 'ring' && isStale)) {
+    await closeByTag(tag);
     tellClients(wins, Object.assign({}, base, { callEvent: 'cancel' }));
     const jam = c.sentAt > 0 ? (' (pukul ' + fmtClock(c.sentAt) + ')') : '';
-    await self.registration.showNotification('Panggilan tak terjawab', { body: c.callerName + ' (@' + c.caller + ') menelepon Anda' + jam, tag: 'andu-missed-' + (c.callId || c.caller), renotify: true, icon: ICON, badge: BADGE, data: { type: 'incoming_call', callEvent: 'missed', caller: c.caller } });
+    await self.registration.showNotification('Panggilan tak terjawab', {
+      body: c.callerName + ' (@' + c.caller + ') menelepon Anda' + jam,
+      tag: 'andu-missed-' + (c.callId || c.caller),
+      renotify: true,
+      icon: ICON,
+      badge: BADGE,
+      data: { type: 'incoming_call', callEvent: 'missed', caller: c.caller }
+    });
     return;
   }
-  // Kabar terima/tolak bukan panggilan baru: teruskan ke aplikasi saja
+
+  // Status terima/tolak/selesai: bersihkan dering & teruskan ke aplikasi
   if (c.callEvent !== 'ring') {
+    await closeByTag(tag);
     tellClients(wins, base);
     if (!wins.some(w => w.visibilityState === 'visible')) {
-      const t = 'andu-status-' + c.callId;
-      await self.registration.showNotification('Telepon', { tag: t, silent: true, icon: ICON });
-      (await self.registration.getNotifications({ tag: t })).forEach(i => i.close());
+      const t = 'andu-status-' + (c.callId || Date.now());
+      await self.registration.showNotification('Telepon Pesaner', {
+        body: 'Status panggilan diperbarui',
+        tag: t,
+        silent: true,
+        icon: ICON,
+        badge: BADGE
+      });
+      await closeByTag(t);
     }
     return;
   }
-  // Panggilan masuk. Jika Pesaner sedang terbuka & terlihat, aplikasi berdering sendiri.
+
+  // Panggilan masuk baru
   tellClients(wins, base);
   if (wins.some(w => w.visibilityState === 'visible' && w.focused)) return;
-  await self.registration.showNotification((c.isVideo ? 'Panggilan video dari ' : 'Panggilan suara dari ') + c.callerName, {
-    body: '@' + c.caller + ' sedang menelepon Anda di Pesaner',
-    tag, renotify: true, requireInteraction: true, icon: ICON, badge: BADGE,
-    vibrate: [400, 200, 400, 200, 400, 200, 400],
-    actions: [{ action: 'accept', title: 'Terima' }, { action: 'reject', title: 'Tolak' }],
-    data: { type: 'incoming_call', callEvent: 'ring', caller: c.caller, toUsername: c.toUsername, callerName: c.callerName, callId: c.callId, video: c.isVideo ? '1' : '0', sentAt: c.sentAt }
-  });
+
+  await self.registration.showNotification(
+    (c.isVideo ? 'Panggilan video dari ' : 'Panggilan suara dari ') + c.callerName,
+    {
+      body: '@' + c.caller + ' sedang menelepon Anda di Pesaner',
+      tag,
+      renotify: true,
+      requireInteraction: true,
+      icon: ICON,
+      badge: BADGE,
+      vibrate: [400, 200, 400, 200, 400, 200, 400],
+      actions: [
+        { action: 'accept', title: 'Terima' },
+        { action: 'reject', title: 'Tolak' }
+      ],
+      data: {
+        type: 'incoming_call',
+        callEvent: 'ring',
+        caller: c.caller,
+        toUsername: c.toUsername,
+        callerName: c.callerName,
+        callId: c.callId,
+        video: c.isVideo ? '1' : '0',
+        sentAt: c.sentAt
+      }
+    }
+  );
 }
+
 async function handleCallClick(action, data) {
-  const caller = String(data.caller || ''), toUsername = String(data.toUsername || ''), callId = String(data.callId || '');
-  const isVideo = data.video === '1' || data.video === true, callerName = String(data.callerName || caller);
-  const wins = await allWins();
-  const app = wins.find(c => { try { return new URL(c.url).pathname.indexOf('/pesaner') === 0; } catch (e) { return false; } });
+  const caller = String(data.caller || '');
+  const toUsername = String(data.toUsername || '');
+  const callId = String(data.callId || '');
+  const isVideo = data.video === '1' || data.video === true;
+  const callerName = String(data.callerName || caller);
+  const wins = await pesanerWins();
+  const app = wins[0];
 
   if (data.callEvent === 'missed' || data.callEvent === 'test') {
-    if (app && 'focus' in app) { try { await app.focus(); } catch (e) {} return; }
-    await self.clients.openWindow('/pesaner' + (caller && data.callEvent === 'missed' ? '?chat=' + encodeURIComponent(caller) : ''));
+    if (app && 'focus' in app) {
+      try { await app.focus(); } catch (e) {}
+      if (caller && data.callEvent === 'missed') {
+        try {
+          app.postMessage({
+            type: 'pesaner-open',
+            data: { tab: 'chat', chatKey: caller, chatType: 'personal' }
+          });
+        } catch (e) {}
+      }
+      return;
+    }
+    await self.clients.openWindow(
+      caller && data.callEvent === 'missed'
+        ? buildAppUrl({ chat: caller })
+        : APP_ROOT
+    );
     return;
   }
+
   if (action === 'reject') {
-    tellClients(wins, { type: 'andu-call-action', action: 'reject', callId, caller, toUsername, video: isVideo });
+    tellClients(wins, {
+      type: 'andu-call-action',
+      action: 'reject',
+      callId,
+      caller,
+      toUsername,
+      video: isVideo
+    });
     if (caller && toUsername) {
       try {
-        await fetch(PESANER_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'notifyWebCall', fromUsername: toUsername, toUsername: caller, callId, callEvent: 'reject', video: isVideo ? '1' : '0' }) });
+        const token = await swKvGet('session_token');
+        const payload = {
+          action: 'notifyWebCall',
+          fromUsername: toUsername,
+          toUsername: caller,
+          callId,
+          callEvent: 'reject',
+          video: isVideo ? '1' : '0'
+        };
+        if (token) payload.token = token;
+        await fetch(PESANER_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
       } catch (e) {}
     }
     return;
   }
+
   // Terima, atau ketuk badan notifikasi
-  const msg = { type: 'andu-call-action', action: 'accept', callId, caller, toUsername, callerName, video: isVideo };
-  if (app && 'focus' in app) { try { await app.focus(); } catch (e) {} try { app.postMessage(msg); } catch (e) {} return; }
-  await self.clients.openWindow('/pesaner?incoming=' + encodeURIComponent(caller) + '&callId=' + encodeURIComponent(callId) + '&name=' + encodeURIComponent(callerName) + '&video=' + (isVideo ? '1' : '0') + '&auto=1');
+  const msg = {
+    type: 'andu-call-action',
+    action: 'accept',
+    callId,
+    caller,
+    toUsername,
+    callerName,
+    video: isVideo
+  };
+  if (app && 'focus' in app) {
+    try { await app.focus(); } catch (e) {}
+    try { app.postMessage(msg); } catch (e) {}
+    return;
+  }
+
+  await self.clients.openWindow(buildAppUrl({
+    incoming: caller,
+    callId,
+    name: callerName,
+    video: isVideo ? '1' : '0',
+    auto: '1'
+  }));
 }

@@ -2,19 +2,23 @@
   "id": "/pesaner",
   "name": "Pesaner",
   "short_name": "Pesaner",
-  "description": "Pesaner — jejaring sosial, chat, jurnal, keuangan, dan pengingat dalam satu aplikasi.",
+  "description": "Pesaner — chat instan, telepon suara & video, jurnal harian, keuangan, dan pengingat dalam satu aplikasi.",
   "lang": "id",
   "dir": "ltr",
   "start_url": "/pesaner",
   "scope": "/",
   "display": "standalone",
   "display_override": [
+    "window-controls-overlay",
     "standalone",
     "minimal-ui"
   ],
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
   "orientation": "portrait",
-  "background_color": "#1546BE",
-  "theme_color": "#1546BE",
+  "background_color": "#FDF2F8",
+  "theme_color": "#FF6CAB",
   "categories": [
     "social",
     "productivity",
@@ -45,6 +49,18 @@
       "name": "Chat",
       "short_name": "Chat",
       "url": "/pesaner?pwa=chat",
+      "icons": [
+        {
+          "src": "/pesaner-icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Telepon",
+      "short_name": "Telepon",
+      "url": "/pesaner?pwa=telepon",
       "icons": [
         {
           "src": "/pesaner-icons/icon-192.png",

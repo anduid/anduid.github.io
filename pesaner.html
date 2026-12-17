@@ -27,6 +27,14 @@
         return res;
       }).catch(function () { return res; });
     });
+	function syncSwToken(t) {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.ready
+    .then(function (r) { if (r.active) r.active.postMessage({ type: 'SET_SESSION_TOKEN', token: t || '' }); })
+    .catch(function () {});
+}
+// Panggil syncSwToken(t) di akhir fungsi simpan(t), dan saat load:
+window.addEventListener('load', function () { syncSwToken(ambil()); });
   };
   window.addEventListener('load', function () {
     var lama = window.handleLogout;
@@ -2106,6 +2114,26 @@ html:not(.cute-dark) #wa-fab-chat .btn-outline{background:rgba(255,255,255,.94)!
 .tp-float{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin:0 0 4px}
 .tp-float .tp-chip{box-shadow:0 8px 20px -8px rgba(0,0,0,.5)}
 .tp-float .tp-ic{background:var(--tp-surf);border:1px solid var(--tp-line);box-shadow:0 8px 20px -8px rgba(0,0,0,.5)}
+</style>
+<style id="pn-perf-contrast-fix">
+  /* Kontras tab aktif navigasi bawah di Mode Cerah */
+  html:not(.cute-dark) #mnav-chat.wa-on span,
+  html:not(.cute-dark) #mnav-telepon.wa-on span { color: #D93876 !important; }
+
+  /* Ringankan GPU saat scroll di HP: matikan shimmer & blur berat di kartu feed/list */
+  .btn-primary::after { display: none !important; }
+  .card, .post-card { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  html[data-perf="low"] #app-main header,
+  html[data-perf="low"] #app-main aside,
+  html[data-perf="low"] #app-main nav.fixed { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+  /* Fallback tombol mengambang daftar chat untuk WebView Android lama tanpa :has() */
+  @supports not selector(:has(*)) {
+    body.wa-chat-list:not(.chat-open) #wa-fab-chat { display: flex !important; }
+    @media (max-width: 767px) {
+      body.wa-chat-list:not(.chat-open) #cute-helper-dock { bottom: calc(138px + env(safe-area-inset-bottom, 0px)) !important; }
+    }
+  }
 </style>
 </head>
 <body class="text-on-surface">
@@ -15121,6 +15149,306 @@ function showNotice(text, isErr) {
   window.initP2pTab = function () { init(); panel(); queueView(); p2pUpdateReadyState(); flush(); };
   window.addEventListener('online', function () { panel(); flush(); });
   window.addEventListener('offline', panel);
+})();
+</script>
+<script id="pn-notif-upgrade">
+(function () {
+  // 1. Deteksi HP spesifikasi rendah
+  try {
+    var lowMem = navigator.deviceMemory && navigator.deviceMemory <= 4;
+    var lowCpu = navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4;
+    if (lowMem || lowCpu) document.documentElement.setAttribute('data-perf', 'low');
+  } catch (e) {}
+
+  var PREF_KEY = 'pn_notif_pref';
+  var queriedPerm = '';
+  var grantedInSession = false;
+
+  function isApk() { return typeof window.AndroidBridge !== 'undefined'; }
+  function isInIframe() { try { return window.self !== window.top; } catch (e) { return true; } }
+  function isIosSafariTab() {
+    var ua = navigator.userAgent || '';
+    var ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    return ios && !standalone;
+  }
+  function notifPrefOn() {
+    try { return localStorage.getItem(PREF_KEY) !== '0'; } catch (e) { return true; }
+  }
+  function setNotifPref(on) {
+    try { localStorage.setItem(PREF_KEY, on ? '1' : '0'); } catch (e) {}
+    window.dispatchEvent(new CustomEvent('pesaner:notif-pref', { detail: { enabled: !!on } }));
+  }
+  function toast(msg) {
+    if (typeof window.showToast === 'function') window.showToast(msg);
+    else alert(msg);
+  }
+
+  // Cek izin aktual dari Notification.permission, Permissions API, dan hasil klik sesi ini
+  function getEffectivePerm() {
+    if (!('Notification' in window)) return 'unsupported';
+    var raw = Notification.permission;
+    if (raw === 'granted' || raw === 'denied') return raw;
+    if (queriedPerm === 'granted' || queriedPerm === 'denied') return queriedPerm;
+    if (grantedInSession) return 'granted';
+    return 'default';
+  }
+
+  function isNotifActive() {
+    if (isApk()) return true;
+    return getEffectivePerm() === 'granted' && notifPrefOn();
+  }
+
+  function refreshPermissionsApi() {
+    if (!navigator.permissions || !navigator.permissions.query) return Promise.resolve();
+    return navigator.permissions.query({ name: 'notifications' }).then(function (st) {
+      queriedPerm = st.state === 'prompt' ? 'default' : st.state;
+      st.onchange = function () {
+        queriedPerm = st.state === 'prompt' ? 'default' : st.state;
+        syncNotifUI();
+      };
+      syncNotifUI();
+    }).catch(function () {});
+  }
+
+  function askNotifPermission() {
+    return new Promise(function (resolve) {
+      try {
+        var res = Notification.requestPermission(function (cbPerm) { resolve(cbPerm); });
+        if (res && typeof res.then === 'function') {
+          res.then(resolve, function () { resolve(Notification.permission || 'default'); });
+        }
+      } catch (e) {
+        resolve(Notification.permission || 'default');
+      }
+    });
+  }
+
+  function syncNotifUI() {
+    var badge = document.getElementById('wa-notif-status');
+    if (!badge) return;
+    if (isApk()) {
+      badge.textContent = 'APK';
+      badge.style.background = '#10B981';
+      return;
+    }
+    if (isIosSafariTab()) {
+      badge.textContent = 'PWA';
+      badge.style.background = '#F59E0B';
+      return;
+    }
+    var perm = getEffectivePerm();
+    if (perm === 'unsupported') {
+      badge.textContent = 'N/A';
+      badge.style.background = '#64748B';
+    } else if (perm === 'denied') {
+      badge.textContent = 'BLOKIR';
+      badge.style.background = '#EF4444';
+    } else if (perm === 'granted' && notifPrefOn()) {
+      badge.textContent = 'ON';
+      badge.style.background = '#10B981';
+    } else {
+      badge.textContent = 'OFF';
+      badge.style.background = '#94A3B8';
+    }
+  }
+
+  window.waToggleNotif = async function () {
+    if (isApk()) {
+      toast('Notifikasi dikelola langsung oleh aplikasi Android Pesaner (Setelan HP > Aplikasi > Pesaner > Notifikasi).');
+      syncNotifUI();
+      return;
+    }
+    if (isIosSafariTab()) {
+      toast('Di iPhone/iPad, pilih Bagikan > Tambah ke Layar Utama agar notifikasi aktif.');
+      syncNotifUI();
+      return;
+    }
+    if (!('Notification' in window)) {
+      toast('Browser ini tidak mendukung notifikasi web.');
+      syncNotifUI();
+      return;
+    }
+    if (getEffectivePerm() === 'denied') {
+      toast('Notifikasi diblokir browser. Buka Ikon Gembok di kolom alamat lalu izinkan Notifikasi.');
+      syncNotifUI();
+      return;
+    }
+
+    if (isNotifActive()) {
+      // Matikan sakelar
+      setNotifPref(false);
+      syncNotifUI();
+      toast('Notifikasi dinonaktifkan di perangkat ini.');
+      return;
+    }
+
+    // Aktifkan sakelar
+    var perm = getEffectivePerm();
+    if (perm !== 'granted') {
+      perm = await askNotifPermission();
+    }
+    if (perm !== 'granted') {
+      toast('Izin notifikasi belum diberikan (status: ' + perm + ').');
+      syncNotifUI();
+      return;
+    }
+
+    grantedInSession = true;
+    setNotifPref(true);
+    await refreshPermissionsApi();
+    syncNotifUI();
+
+    if (Notification.permission !== 'granted') {
+      toast(
+        isInIframe()
+          ? 'Notifikasi ON, tapi halaman berada di iframe (buka langsung di tab sendiri/PWA agar push stabil).'
+          : 'Notifikasi ON (mode sesi; pastikan wrapper/browser mengizinkan cek izin notifikasi).'
+      );
+    } else {
+      toast('Notifikasi chat & telepon diaktifkan.');
+    }
+  };
+
+  window.waTestNotif = async function () {
+    if (!isApk() && !isNotifActive()) {
+      toast('Aktifkan sakelar Notifikasi terlebih dahulu.');
+      return;
+    }
+
+    // 1. Uji notifikasi lokal (SW dulu, fallback ke Notification API)
+    var localOk = false;
+    if (!isApk()) {
+      try {
+        var reg = ('serviceWorker' in navigator) ? await navigator.serviceWorker.getRegistration() : null;
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification('Tes Lokal Pesaner', {
+            body: 'Notifikasi perangkat aktif. Menguji jalur push FCM server...',
+            tag: 'pesaner-local-test',
+            renotify: true,
+            icon: '/pesaner-icons/icon-192.png',
+            badge: '/pesaner-icons/badge-96.png',
+            vibrate: [150, 80, 150],
+            data: { tab: 'chat' }
+          });
+          localOk = true;
+        }
+      } catch (e) {
+        console.warn('[Notif] SW showNotification gagal:', e);
+      }
+
+      if (!localOk) {
+        try {
+          new Notification('Tes Lokal Pesaner', {
+            body: 'Notifikasi browser aktif. Menguji jalur push FCM server...',
+            icon: '/pesaner-icons/icon-192.png'
+          });
+          localOk = true;
+        } catch (e) {
+          console.warn('[Notif] new Notification gagal:', e);
+          toast('Gagal memunculkan notifikasi lokal: ' + (e && e.message ? e.message : 'ditahan browser/iframe'));
+        }
+      }
+    }
+
+    // 2. Uji jalur FCM server (Apps Script -> FCM -> perangkat)
+    try {
+      var user = (typeof currentUser !== 'undefined' && currentUser)
+        ? currentUser
+        : JSON.parse(localStorage.getItem('pesaner_user') || 'null');
+      if (user && user.username && typeof SCRIPT_URL === 'string') {
+        var res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'notifyWebCall',
+            fromUsername: user.username,
+            toUsername: user.username,
+            callId: 'test-' + Date.now(),
+            callEvent: 'test',
+            video: '0'
+          })
+        });
+        var j = await res.json().catch(function () { return {}; });
+        if (j && j.success === false) {
+          toast('Tes FCM ditolak server: ' + (j.message || j.code || 'cek token FCM'));
+        } else {
+          toast(localOk ? 'Tes lokal muncul & tes FCM terkirim ke server.' : 'Tes FCM terkirim ke server. Tunggu 2–5 detik.');
+        }
+      }
+    } catch (e) {
+      toast('Gagal menghubungi server untuk tes FCM.');
+    }
+  };
+
+  function injectNotifMenu() {
+    var menu = document.getElementById('wa-menu');
+    if (!menu || document.getElementById('wa-notif-toggle')) return;
+
+    var sep = document.createElement('div');
+    sep.className = 'wa-msep';
+
+    var btnToggle = document.createElement('button');
+    btnToggle.type = 'button';
+    btnToggle.id = 'wa-notif-toggle';
+    btnToggle.className = 'wa-mi';
+    btnToggle.innerHTML =
+      '<span class="material-symbols-outlined">notifications</span>' +
+      '<span>Notifikasi</span>' +
+      '<span class="wa-mb" id="wa-notif-status">OFF</span>';
+    btnToggle.onclick = function () { window.waToggleNotif(); };
+
+    var btnTest = document.createElement('button');
+    btnTest.type = 'button';
+    btnTest.id = 'wa-notif-test';
+    btnTest.className = 'wa-mi';
+    btnTest.innerHTML =
+      '<span class="material-symbols-outlined">notifications_active</span>' +
+      '<span>Tes Notifikasi HP</span>';
+    btnTest.onclick = function () { window.waTestNotif(); };
+
+    var dangerBtn = menu.querySelector('.wa-mi.danger');
+    if (dangerBtn) {
+      menu.insertBefore(sep, dangerBtn);
+      menu.insertBefore(btnToggle, dangerBtn);
+      menu.insertBefore(btnTest, dangerBtn);
+    } else {
+      menu.appendChild(sep);
+      menu.appendChild(btnToggle);
+      menu.appendChild(btnTest);
+    }
+    syncNotifUI();
+  }
+
+  function syncChatListBodyClass() {
+    var tabChat = document.getElementById('tab-chat');
+    var listView = document.getElementById('chat-list-view');
+    var on = !!(tabChat && !tabChat.classList.contains('hidden') && listView && !listView.classList.contains('hidden'));
+    document.body.classList.toggle('wa-chat-list', on);
+  }
+
+  window.addEventListener('load', function () {
+    injectNotifMenu();
+    refreshPermissionsApi();
+    syncChatListBodyClass();
+
+    var oldToggle = window.waToggleMenu;
+    if (typeof oldToggle === 'function') {
+      window.waToggleMenu = function () {
+        injectNotifMenu();
+        syncNotifUI();
+        return oldToggle.apply(this, arguments);
+      };
+    }
+    var oldSwitch = window.switchTab;
+    if (typeof oldSwitch === 'function') {
+      window.switchTab = function () {
+        var r = oldSwitch.apply(this, arguments);
+        syncChatListBodyClass();
+        return r;
+      };
+    }
+  });
 })();
 </script>
 </body>
