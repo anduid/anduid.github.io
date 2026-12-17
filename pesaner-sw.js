@@ -1,11 +1,11 @@
-/* Pesaner — Service Worker (v6)
+/* Pesaner — Service Worker (v7)
  * - Cache ringan & aman: network-first untuk halaman Pesaner, stale-while-revalidate untuk aset statis & CDN
  * - Deteksi otomatis host: aman untuk andu.my.id/pesaner (tidak menyentuh blog) maupun root pesaner.andu.my.id/
  * - Push FCM untuk chat & telepon saat background/tertutup + memicu 'pesaner-chat-push' untuk #pn-push-sync
  * - Menyimpan token sesi di IndexedDB SW agar aksi Tolak telepon background tetap terautentikasi di code.gs
  * - Panggilan API Apps Script, Firebase RTDB, dan semua non-GET TIDAK pernah di-cache. */
 
-const VERSION = 'pesaner-v6';
+const VERSION = 'pesaner-v7';
 const PESANER_API = 'https://script.google.com/macros/s/AKfycbyohmBDHfhqdb7Vc8GXp49q0MXzL8eI0LJSZ9eogoRQmHCqGU95bAEBxpPSUx9MhY02/exec';
 
 const IS_SUBDOMAIN = self.location.hostname.indexOf('pesaner.') === 0;
@@ -21,7 +21,7 @@ const CORE = [
   '/pesaner-icons/icon-512.png',
   '/pesaner-icons/badge-96.png',
   '/assets/piner/piner-loader.webp',
-  '/vendor/tailwind.css?v=6',
+  '/assets/css/pesaner-tailwind.css?v=7',
   '/js/andu-call-js.js?v=6',
   '/js/emoji-picker-script.js?v=6',
   '/js/inline-2.js?v=6',
@@ -199,6 +199,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname.indexOf('/pesaner-icons/') === 0 ||
     url.pathname.indexOf('/assets/piner/') === 0 ||
     url.pathname.indexOf('/vendor/') === 0 ||
+    url.pathname === '/assets/css/pesaner-tailwind.css' ||
     url.pathname.indexOf('/js/') === 0 ||
     url.pathname === '/pesaner.webmanifest' ||
     url.pathname === '/pesaner-channels.js'
