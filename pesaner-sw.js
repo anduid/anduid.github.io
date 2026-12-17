@@ -5,7 +5,7 @@
  * - Menyimpan token sesi di IndexedDB SW agar aksi Tolak telepon background tetap terautentikasi di code.gs
  * - Panggilan API Apps Script, Firebase RTDB, dan semua non-GET TIDAK pernah di-cache. */
 
-const VERSION = 'pesaner-v11';
+const VERSION = 'pesaner-v13-ultah2';
 const PESANER_API = 'https://script.google.com/macros/s/AKfycbyohmBDHfhqdb7Vc8GXp49q0MXzL8eI0LJSZ9eogoRQmHCqGU95bAEBxpPSUx9MhY02/exec';
 
 const IS_SUBDOMAIN = self.location.hostname.indexOf('pesaner.') === 0;
@@ -26,7 +26,7 @@ const CORE = [
   '/js/emoji-picker-script.js?v=6',
   '/js/inline-2.js?v=6',
   '/js/loc-share-js.js?v=6',
-  '/js/pesaner-app.js?v=9',
+  '/js/pesaner-app.js?v=10',
   '/js/pesaner-ux-script.js?v=6',
   '/js/pn-js.js?v=6',
   '/js/pn-notif-upgrade.js?v=6',
@@ -302,8 +302,8 @@ self.addEventListener('push', (event) => {
       type: 'pesaner-chat-push',
       data: {
         tab: d.tab || 'chat',
-        chatKey: d.chatKey || '',
-        chatType: d.chatType || 'personal',
+        chatKey: d.chatKey || d.groupId || d.fromUsername || '',
+        chatType: d.chatType || (d.groupId ? 'group' : 'personal'),
         chatName: d.chatName || '',
         sentAt: Number(d.sentAt || d.timestamp || Date.now())
       }
@@ -322,8 +322,8 @@ self.addEventListener('push', (event) => {
       timestamp: Number(d.sentAt || d.timestamp || Date.now()),
       data: {
         tab: d.tab || 'chat',
-        chatKey: d.chatKey || '',
-        chatType: d.chatType || 'personal',
+        chatKey: d.chatKey || d.groupId || d.fromUsername || '',
+        chatType: d.chatType || (d.groupId ? 'group' : 'personal'),
         chatName: d.chatName || ''
       }
     });
@@ -509,7 +509,7 @@ async function handleCallClick(action, data) {
           callEvent: 'reject',
           video: isVideo ? '1' : '0'
         };
-        if (token) payload.token = token;
+        if (token) payload.sesi = token;
         await fetch(PESANER_API, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },

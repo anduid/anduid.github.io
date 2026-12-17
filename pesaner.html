@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="cute-dark">
 <head><script>
 /* Sesi: simpan token saat login dan sertakan di setiap permintaan ke server. */
 (function () {
@@ -22,15 +22,15 @@
     var aksi = (url.match(/[?&]action=([^&]*)/) || [])[1], t = ambil(), body = null;
     if (opt && typeof opt.body === 'string') { try { body = JSON.parse(opt.body); aksi = body.action; } catch (e) {} }
     if (t && aksi !== 'login') {
-      if (body) { body.token = t; opt = Object.assign({}, opt, { body: JSON.stringify(body) }); }
-      else url += (url.indexOf('?') < 0 ? '?' : '&') + 'token=' + encodeURIComponent(t);
+      if (body) { body.sesi = t; opt = Object.assign({}, opt, { body: JSON.stringify(body) }); }
+      else url += (url.indexOf('?') < 0 ? '?' : '&') + 'sesi=' + encodeURIComponent(t);
     }
     return asli(url, opt).then(function (res) {
       /* Token baru HARUS tersimpan sebelum aplikasi lanjut memanggil server. */
       return res.clone().json().then(function (j) {
         if (aksi === 'login' && j.success && j.token) { simpan(j.token); keluar = false; }
         /* Balasan untuk token lama tidak boleh mengeluarkan sesi yang baru. */
-        if (j.code === 'SESI_HABIS' && !keluar && t && t === ambil() && window.handleLogout) {
+        if (j.code === 'SESI_HABIS' && !keluar && t === ambil() && (t || localStorage.getItem('pesaner_user')) && window.handleLogout) {
           console.warn('[Sesi] ditolak server, aksi=' + aksi);
           keluar = true; simpan(''); window.handleLogout();
         }
@@ -43,7 +43,7 @@
     if (lama) window.handleLogout = function () {
       var t = ambil(), hasil = lama.apply(this, arguments); simpan('');
       /* ditunda agar pelepasan token push sempat jalan lebih dulu */
-      if (t) setTimeout(function () { asli(SCRIPT_URL + '?action=logout&token=' + encodeURIComponent(t)).catch(function () {}); }, 4000);
+      if (t) setTimeout(function () { asli(SCRIPT_URL + '?action=logout&sesi=' + encodeURIComponent(t)).catch(function () {}); }, 4000);
       return hasil;
     };
   });
@@ -107,7 +107,8 @@
 </script>
 <link rel="manifest" href="/pesaner.webmanifest"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<meta name="theme-color" content="#FF6CAB"/>
+<meta name="theme-color" content="#1E153B"/>
+<style>html{background:#191330;color-scheme:dark}#cute-theme-toggle-btn,button[onclick="waTheme()"]{display:none!important}</style>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-title" content="Pesaner"/>
@@ -1719,161 +1720,6 @@ html:not(.cute-dark) #btn-load-more-feed{background:linear-gradient(135deg,var(-
 #andu-call-root .cbtn.pulse{ animation: ringPulse 1.4s infinite; }
 @keyframes ringPulse{ 0% { box-shadow: 0 0 0 0 rgba(31,174,90,.55); } 70% { box-shadow: 0 0 0 24px rgba(31,174,90,0); } 100% { box-shadow: 0 0 0 0 rgba(31,174,90,0); } }
 </style>
-<style id="wa-upgrade-css">
-/* =====================================================================
-   WA-style upgrade: menu ⋮, balas/reaksi/teruskan, laman Telepon
-   ===================================================================== */
-:root{--wa-pop-bg:#ffffff;--wa-pop-ink:#1E1B4B;--wa-pop-sub:#6b6790;--wa-pop-line:rgba(30,27,75,.14);--wa-pop-hover:rgba(139,92,246,.12);--wa-accent:#D93876;--wa-quote-bg:rgba(0,0,0,.09);--wa-chip-bg:#ffffff;--wa-chip-ink:#1E1B4B;--tp-ok:#16a34a;--tp-bad:#ef4444}
-html.cute-dark{--wa-pop-bg:#2b2060;--wa-pop-ink:#ffffff;--wa-pop-sub:#bdb6ea;--wa-pop-line:rgba(255,255,255,.18);--wa-pop-hover:rgba(255,255,255,.13);--wa-accent:#FF7DB3;--wa-quote-bg:rgba(0,0,0,.24);--wa-chip-bg:#34286f;--wa-chip-ink:#ffffff}
-
-/* --- header: avatar & musik pindah ke menu ⋮ --- */
-html body #header-avatar,html body #pn-hbtn{display:none!important}
-
-/* --- navigasi lama dipindah ke menu ⋮ (elemen tetap ada di DOM agar skrip lama tidak error) --- */
-html body #nav-feed-side,html body #nav-journal-side,html body #nav-finance-side,html body #nav-p2p-side,html body #app-main aside .mt-auto{display:none!important}
-html body #mnav-feed,html body #mnav-journal,html body #mnav-finance,html body #mnav-p2p,html body #app-main nav.fixed>button[onclick="handleLogout()"]{display:none!important}
-html body #mnav-chat,html body #mnav-telepon{flex:1 1 0;min-width:0}
-#mnav-telepon{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 12px;position:relative}
-#mnav-chat.wa-on span,#mnav-telepon.wa-on span{color:#FFB800!important;font-weight:800}
-#mnav-chat.wa-on .material-symbols-outlined,#mnav-telepon.wa-on .material-symbols-outlined{font-variation-settings:'FILL' 1}
-
-/* --- menu ⋮ --- */
-#wa-menu-back{position:fixed;inset:0;z-index:104;display:none}
-#wa-menu{position:fixed;top:54px;right:8px;z-index:105;width:250px;max-width:calc(100vw - 16px);background:var(--wa-pop-bg);color:var(--wa-pop-ink);border:1px solid var(--wa-pop-line);border-radius:18px;box-shadow:0 18px 44px -12px rgba(0,0,0,.55);padding:6px;display:none;transform-origin:top right;max-height:calc(100dvh - 70px);overflow-y:auto}
-#wa-menu.open,#wa-menu-back.open{display:block}
-#wa-menu.open{animation:waPop .14s ease-out}
-@keyframes waPop{from{opacity:0;transform:scale(.92)}}
-.wa-mhead{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px 10px;border:0;background:none;color:inherit;text-align:left;cursor:pointer;border-radius:12px}
-.wa-mhead:hover{background:var(--wa-pop-hover)}
-.wa-mhead img{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none}
-.wa-mhead b{display:block;font-size:14px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wa-mhead small{display:block;font-size:12px;color:var(--wa-pop-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wa-mi{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:12px;font-weight:700;font-size:14px;text-align:left;color:inherit;background:none;border:0;cursor:pointer}
-.wa-mi:hover,.wa-mi:active{background:var(--wa-pop-hover)}
-.wa-mi .material-symbols-outlined{font-size:21px;opacity:.85}
-.wa-mi.danger{color:#ef4444}
-.wa-mi .wa-mb{margin-left:auto;background:#F59E0B;color:#fff;border-radius:999px;font-size:10px;min-width:17px;height:17px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center}
-.wa-msep{height:1px;background:var(--wa-pop-line);margin:4px 8px}
-
-/* --- balas / reaksi / aksi pesan --- */
-.chat-bubble-wrap{position:relative}
-.chat-bubble-row{touch-action:pan-y;-webkit-touch-callout:none}
-.wa-quote{display:block;border-left:4px solid var(--wa-accent);background:var(--wa-quote-bg);border-radius:8px;padding:5px 9px;margin:0 0 6px;cursor:pointer;max-width:100%;overflow:hidden;text-align:left;min-width:120px}
-.wa-quote b{display:block;font-size:12px;line-height:1.3;color:var(--wa-accent);font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wa-quote span{display:block;font-size:12.5px;line-height:1.35;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chat-bubble.sticker .wa-quote{background:var(--wa-chip-bg);color:var(--wa-chip-ink)}
-.wa-reacts{display:flex;flex-wrap:wrap;gap:4px;margin:-7px 6px 2px;position:relative;z-index:1}
-.chat-bubble-row.me .wa-reacts{justify-content:flex-end}
-.wa-react{display:inline-flex;align-items:center;gap:3px;background:var(--wa-chip-bg);color:var(--wa-chip-ink);border:1px solid var(--wa-pop-line);border-radius:999px;padding:0 7px;font-size:14px;line-height:21px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.22)}
-.wa-react small{font-size:11px;font-weight:800}
-.wa-react.mine{border-color:var(--wa-accent);box-shadow:0 0 0 1px var(--wa-accent),0 2px 6px rgba(0,0,0,.22)}
-.wa-more{position:absolute;top:3px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:#fff;display:none;place-items:center;cursor:pointer;z-index:2;padding:0}
-.wa-more .material-symbols-outlined{font-size:18px}
-@media (hover:hover){.chat-bubble-wrap:hover>.wa-more{display:grid}}
-.wa-sel>.chat-bubble-wrap>.chat-bubble{outline:2px solid var(--wa-accent);outline-offset:2px}
-.wa-flash>.chat-bubble-wrap>.chat-bubble{animation:waFlash 1.2s}
-@keyframes waFlash{0%,60%{box-shadow:0 0 0 4px var(--wa-accent)}100%{box-shadow:0 0 0 0 transparent}}
-#wa-pop-back{position:fixed;inset:0;z-index:106;background:rgba(10,8,30,.4);display:none}
-#wa-pop{position:fixed;z-index:107;display:none;flex-direction:column;gap:8px;width:min(300px,calc(100vw - 24px))}
-#wa-pop-back.open{display:block}
-#wa-pop.open{display:flex;animation:waPop .14s ease-out}
-.wa-emos{display:flex;align-items:center;justify-content:space-between;background:var(--wa-pop-bg);border:1px solid var(--wa-pop-line);border-radius:999px;padding:5px 7px;box-shadow:0 12px 30px -10px rgba(0,0,0,.55)}
-.wa-emos button{font-size:25px;width:40px;height:40px;border-radius:50%;background:none;border:0;cursor:pointer;line-height:1;color:var(--wa-pop-ink);transition:transform .12s}
-.wa-emos button:active{transform:scale(1.3)}
-.wa-emos button.on{background:var(--wa-pop-hover)}
-.wa-emos .wa-plus .material-symbols-outlined{font-size:24px;vertical-align:middle}
-.wa-acts{background:var(--wa-pop-bg);border:1px solid var(--wa-pop-line);border-radius:16px;padding:4px;box-shadow:0 12px 30px -10px rgba(0,0,0,.55)}
-.wa-replybar{position:absolute;left:0;right:0;bottom:100%;display:none;align-items:center;gap:10px;padding:8px 12px;background:var(--wa-pop-bg);color:var(--wa-pop-ink);border:1px solid var(--wa-pop-line);border-bottom:0;border-radius:14px 14px 0 0}
-.wa-replybar.show{display:flex}
-.wa-rb-body{flex:1;min-width:0;border-left:4px solid var(--wa-accent);padding-left:8px}
-.wa-rb-body b{display:block;font-size:12px;color:var(--wa-accent);font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wa-rb-body span{display:block;font-size:13px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wa-rb-x{width:30px;height:30px;border-radius:50%;border:0;background:var(--wa-pop-hover);color:inherit;cursor:pointer;display:grid;place-items:center;flex:none}
-#chat-thread-view.wa-reply-on #chat-messages,#group-thread-view.wa-reply-on #group-messages{padding-bottom:68px}
-
-/* --- teruskan pesan --- */
-#wa-fwd{position:fixed;inset:0;z-index:108;background:rgba(10,8,30,.55);display:none;align-items:flex-end;justify-content:center}
-#wa-fwd.open{display:flex}
-.wa-fwd-box{width:100%;max-width:520px;max-height:86dvh;display:flex;flex-direction:column;background:var(--wa-pop-bg);color:var(--wa-pop-ink);border-radius:22px 22px 0 0;border:1px solid var(--wa-pop-line);animation:waUp .2s ease-out}
-@media(min-width:640px){#wa-fwd{align-items:center}.wa-fwd-box{border-radius:22px;max-height:80dvh}}
-@keyframes waUp{from{transform:translateY(40px);opacity:.4}}
-.wa-fwd-head{display:flex;align-items:center;gap:8px;padding:14px 14px 8px}
-.wa-fwd-head h3{flex:1;font-size:16px;font-weight:800;margin:0}
-.wa-fwd-q{margin:0 14px 8px;padding:7px 10px;border-left:4px solid var(--wa-accent);background:var(--wa-quote-bg);border-radius:8px;font-size:13px;opacity:.95;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wa-fwd-search{margin:0 14px 8px;display:block;width:calc(100% - 28px);border-radius:999px;border:1px solid var(--wa-pop-line);background:var(--wa-pop-hover);color:inherit;padding:9px 14px;font-size:15px;outline:0}
-.wa-fwd-list{flex:1;overflow-y:auto;padding:0 8px 8px;min-height:140px}
-.wa-fwd-row{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border-radius:14px;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
-.wa-fwd-row:hover{background:var(--wa-pop-hover)}
-.wa-fwd-row img,.wa-fwd-row .wa-gav{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none}
-.wa-gav{display:grid;place-items:center;background:#7C5CFF;color:#fff}
-.wa-fwd-row b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wa-fwd-row small{display:block;font-size:12px;color:var(--wa-pop-sub)}
-.wa-fwd-row .wa-chk{margin-left:auto;width:24px;height:24px;border-radius:50%;border:2px solid var(--wa-pop-line);display:grid;place-items:center;flex:none;color:transparent}
-.wa-fwd-row.sel .wa-chk{background:var(--wa-accent);border-color:var(--wa-accent);color:#fff}
-.wa-fwd-foot{display:flex;align-items:center;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--wa-pop-line)}
-.wa-fwd-foot span{flex:1;font-size:13px;color:var(--wa-pop-sub)}
-.wa-btn{border:0;border-radius:999px;padding:10px 18px;font-weight:800;font-size:14px;cursor:pointer;background:var(--wa-accent);color:#fff}
-.wa-btn:disabled{opacity:.45;cursor:default}
-.wa-btn.ghost{background:var(--wa-pop-hover);color:inherit}
-.wa-empty{text-align:center;padding:28px 12px;color:var(--wa-pop-sub);font-size:13px}
-
-/* --- laman Telepon --- */
-#tab-telepon{--tp-surf:rgba(255,255,255,.14);--tp-surf2:rgba(255,255,255,.2);--tp-line:rgba(255,255,255,.2);--tp-tx:#fff;--tp-sub:#c9c3f2;color:var(--tp-tx)}
-html:not(.cute-dark) #tab-telepon{--tp-surf:rgba(255,255,255,.85);--tp-surf2:rgba(139,92,246,.12);--tp-line:rgba(30,27,75,.12);--tp-tx:#1E1B4B;--tp-sub:#6b6790}
-#tab-telepon .tp-title{font-size:20px;font-weight:900;color:var(--tp-tx)}
-.tp-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:var(--tp-surf);border:1px solid var(--tp-line);color:var(--tp-tx);font-size:12px;cursor:pointer;max-width:48vw}
-.tp-chip .tp-mono{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tp-mono{font-family:'JetBrains Mono',ui-monospace,monospace}
-#rtcDot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
-#rtcDot.dot-online{background:var(--tp-ok);box-shadow:0 0 8px var(--tp-ok)}
-#rtcDot.dot-offline{background:#f59e0b}
-.tp-ic{width:38px;height:38px;border-radius:50%;border:0;background:transparent;color:var(--tp-tx);display:inline-grid;place-items:center;cursor:pointer;flex:none;text-decoration:none}
-.tp-ic:active,.tp-ic:hover{background:var(--tp-surf2)}
-.tp-ic.green{color:var(--tp-ok)}
-.tp-pane{display:none}
-.tp-pane.on{display:block}
-.tp-search{display:flex;align-items:center;gap:6px;background:var(--tp-surf);border:1px solid var(--tp-line);border-radius:999px;padding:2px 4px 2px 14px;margin-bottom:10px}
-.tp-search input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--tp-tx);font-size:16px;padding:9px 0;box-shadow:none}
-.tp-search input::placeholder{color:var(--tp-sub)}
-.tp-sub{font-size:12px;color:var(--tp-sub)}
-.tp-sec{font-size:12px;font-weight:800;color:var(--tp-sub);margin:14px 4px 6px}
-.tp-list{background:var(--tp-surf);border:1px solid var(--tp-line);border-radius:18px;overflow:hidden}
-.tp-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--tp-line);flex-wrap:wrap;cursor:pointer}
-.tp-row:last-child{border-bottom:0}
-.tp-av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px;flex:none}
-.tp-main{flex:1;min-width:0}
-.tp-name{font-weight:800;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tp-name.miss{color:var(--tp-bad)}
-.tp-rsub{font-size:12px;color:var(--tp-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tp-rexp{display:none;width:100%;gap:6px;flex-wrap:wrap;padding:2px 0 4px 54px}
-.tp-row.open .tp-rexp{display:flex}
-.tp-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--tp-line);background:var(--tp-surf2);color:var(--tp-tx);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none}
-.tp-btn.pri{background:var(--c-amber,#FFB800);border-color:transparent;color:#091A4B}
-.tp-btn .material-symbols-outlined{font-size:18px}
-.tp-empty{text-align:center;padding:30px 12px;color:var(--tp-sub);font-size:13px}
-.tp-hdr{display:flex;align-items:center;justify-content:space-between;margin:0 4px 8px}
-.tp-hdr h3{margin:0;font-size:16px;font-weight:800}
-.tp-link{background:none;border:0;color:var(--c-amber,#FFB800);font-weight:800;font-size:13px;cursor:pointer}
-.tp-card{background:var(--tp-surf);border:1px solid var(--tp-line);border-radius:18px;padding:14px;margin-bottom:10px}
-.tp-card h4{margin:0 0 4px;font-size:15px;font-weight:800}
-.tp-card p{margin:0 0 10px}
-.tp-dir{font-weight:900;margin-right:4px}
-.tp-dir.in{color:var(--tp-ok)}.tp-dir.out{color:#38BDF8}.tp-dir.miss{color:var(--tp-bad)}
-.tp-dial{background:var(--tp-surf);border:1px solid var(--tp-line);border-radius:18px;padding:14px;text-align:center;margin-bottom:10px}
-.tp-dial input{width:100%;background:transparent;border:0;outline:0;text-align:center;font-size:28px;font-weight:700;color:var(--tp-tx);letter-spacing:.04em;box-shadow:none}
-.tp-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:0 auto 14px}
-.tp-keys button{aspect-ratio:1.5/1;border-radius:20px;border:1px solid var(--tp-line);background:var(--tp-surf);color:var(--tp-tx);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
-.tp-keys button b{font-size:22px}
-.tp-keys button span{font-size:9px;letter-spacing:.14em;color:var(--tp-sub);min-height:11px}
-.tp-keys button:active{background:var(--tp-surf2)}
-.tp-dialact{display:flex;justify-content:center;align-items:center;gap:22px}
-.tp-callbtn{width:64px;height:64px;border-radius:50%;background:#1fae5a;color:#fff;display:grid;place-items:center;text-decoration:none}
-.tp-sheet-in{max-width:420px;width:calc(100% - 24px);padding:20px;color:var(--tp-tx)}
-.tp-inp{display:block;width:100%;margin:0 0 10px;border-radius:14px;border:1px solid var(--tp-line);background:var(--tp-surf2);color:var(--tp-tx);padding:11px 14px;font-size:16px;outline:0}
-#tp-add-in{background:var(--wa-pop-bg);color:var(--wa-pop-ink);border-radius:22px;border:1px solid var(--wa-pop-line);--tp-line:var(--wa-pop-line);--tp-surf2:var(--wa-pop-hover);--tp-tx:var(--wa-pop-ink)}
-#tp-add-in h3{margin:0 0 12px;font-size:17px;font-weight:800}
-
-</style>
 <script id="pn-push-sync">
 /* v6.5 — Push-first sync: pesan masuk dipicu FCM push (instan), polling jadi cadangan.
    Polling hanya diperlambat jika push TERBUKTI jalan di perangkat ini; jika ada pesan yang lolos tanpa push,
@@ -2254,7 +2100,7 @@ html:not(.cute-dark) #wa-fab-chat .btn-outline{background:rgba(255,255,255,.94)!
       </div>
       <div class="nav-link" id="nav-chat-side" onclick="switchTab('chat')" style="position:relative;">
         <span class="material-symbols-outlined text-lg">chat</span> <span data-i18n="nav_chat">Chat</span>
-        <span id="chat-badge-side" class="hidden" style="position:absolute; right:10px; top:8px; background:#EF4444; color:#fff; font-size:10px; font-weight:700; min-width:16px; height:16px; border-radius:999px; display:flex; align-items:center; justify-content:center; padding:0 4px;">0</span>
+        <span id="chat-badge-side" class="hidden" style="position:absolute; right:10px; top:8px; background:#EF4444; color:#fff; font-size:10px; font-weight:700; min-width:16px; height:16px; border-radius:999px; display:none; align-items:center; justify-content:center; padding:0 4px;"></span>
       </div>
       <div class="nav-link" id="nav-telepon-side" onclick="switchTab('telepon')">
         <span class="material-symbols-outlined text-lg">call</span> <span>Telepon</span>
@@ -2770,15 +2616,14 @@ html:not(.cute-dark) #wa-fab-chat .btn-outline{background:rgba(255,255,255,.94)!
       <div id="tab-finance" class="hidden max-w-[700px] mx-auto px-3 py-6 pb-24">
 
         <!-- Layar terkunci: tampil kalau menu Keuangan belum dibuka lewat rewarded ad -->
-        <div id="finance-locked" class="hidden !hidden flex flex-col items-center justify-center text-center py-16 px-4">
+        <div id="finance-locked" class="hidden flex flex-col items-center justify-center text-center py-16 px-4">
           <span class="material-symbols-outlined text-6xl mb-4 text-primary opacity-70">lock</span>
           <h3 class="text-lg font-black text-on-surface mb-1" data-i18n="fin_locked_title">Menu Keuangan Terkunci</h3>
-          <p class="text-sm text-on-surface-muted mb-6 max-w-xs" data-i18n="fin_locked_desc">Tonton iklan singkat untuk membuka menu Keuangan selama 24 jam ke depan.</p>
-          <button id="btn-unlock-finance" onclick="unlockFinanceWithAd()" class="btn-primary text-sm py-2.5 px-6 flex items-center gap-2">
-            <span class="material-symbols-outlined text-base">play_circle</span>
-            <span data-i18n="fin_locked_btn">Tonton Iklan untuk Buka</span>
-          </button>
-          <p id="finance-locked-note" class="hidden text-xs text-on-surface-muted mt-4 max-w-xs" data-i18n="fin_locked_web_note">Fitur ini hanya bisa dibuka lewat aplikasi Android Pesaner.</p>
+          <p class="text-sm text-on-surface-muted mb-6 max-w-xs" data-i18n="fin_locked_desc">Menu Keuangan hanya bisa dibuka lewat aplikasi Android Pesaner.</p>
+          <a href="https://play.google.com/store/apps/details?id=com.elsalamtechnology.pesaner" target="_blank" rel="noopener" class="btn-primary text-sm py-2.5 px-6 flex items-center gap-2">
+            <span class="material-symbols-outlined text-base">android</span>
+            <span data-i18n="fin_get_app">Buka di Aplikasi Android</span>
+          </a>
         </div>
 
         <div id="finance-content" class="hidden">
@@ -3271,7 +3116,7 @@ html:not(.cute-dark) #wa-fab-chat .btn-outline{background:rgba(255,255,255,.94)!
     </button>
     <button onclick="switchTab('chat')" class="flex flex-col items-center gap-0.5 px-3 py-1" id="mnav-chat" style="position:relative;">
       <span class="material-symbols-outlined text-on-surface-muted">chat</span>
-      <span id="chat-badge-mobile" class="hidden" style="position:absolute; top:-2px; right:6px; background:#EF4444; color:#fff; font-size:9px; font-weight:700; min-width:14px; height:14px; border-radius:999px; display:flex; align-items:center; justify-content:center; padding:0 3px;">0</span>
+      <span id="chat-badge-mobile" class="hidden" style="position:absolute; top:-2px; right:6px; background:#EF4444; color:#fff; font-size:9px; font-weight:700; min-width:14px; height:14px; border-radius:999px; display:none; align-items:center; justify-content:center; padding:0 3px;"></span>
       <span class="text-[10px] font-semibold text-on-surface-muted" data-i18n="nav_chat">Chat</span>
     </button>
     <button onclick="switchTab('telepon')" class="flex flex-col items-center gap-0.5 px-3 py-1" id="mnav-telepon">
@@ -3715,7 +3560,7 @@ document.addEventListener('DOMContentLoaded',()=>{ const a=document.getElementBy
   });
 })();
 </script>
-<script charset="utf-8" src="/js/pesaner-app.js?v=9"></script>
+<script charset="utf-8" src="/js/pesaner-app.js?v=aksi1"></script>
 <!-- ===================== PENGINGAT CHAT (IndexedDB: PesanerRemindersDB) ===================== -->
 <style id="rem-css">
 #rem-form-modal input[type=time]{background:rgba(255,255,255,.1)!important;color:#fff!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:10px;padding:10px 14px;font-size:14px;width:100%;color-scheme:dark;outline:none}
@@ -4401,7 +4246,7 @@ function pnHSgo(i){
 
   // 1. Terapkan preferensi tema (Default: Fresh Pastel Day)
   function applyTheme(mode) {
-    const isDark = mode === "dark";
+    const isDark = true; // hanya mode Berry
     document.documentElement.classList.toggle("cute-dark", isDark);
     localStorage.setItem("pesaner_cute_theme", isDark ? "dark" : "light");
     const themeBtn = document.getElementById("cute-theme-toggle-btn");
@@ -4794,5 +4639,163 @@ document.addEventListener('click',function(e){
 })();
 </script>
 <script id="pn-notif-upgrade" charset="utf-8" src="/js/pn-notif-upgrade.js?v=6"></script>
+<style id="wa-upgrade-css">
+/* =====================================================================
+   WA-style upgrade: menu ⋮, balas/reaksi/teruskan, laman Telepon
+   ===================================================================== */
+:root{--wa-pop-bg:#ffffff;--wa-pop-ink:#1E1B4B;--wa-pop-sub:#6b6790;--wa-pop-line:rgba(30,27,75,.14);--wa-pop-hover:rgba(139,92,246,.12);--wa-accent:#D93876;--wa-quote-bg:rgba(0,0,0,.09);--wa-chip-bg:#ffffff;--wa-chip-ink:#1E1B4B;--tp-ok:#16a34a;--tp-bad:#ef4444}
+html.cute-dark{--wa-pop-bg:#2b2060;--wa-pop-ink:#ffffff;--wa-pop-sub:#bdb6ea;--wa-pop-line:rgba(255,255,255,.18);--wa-pop-hover:rgba(255,255,255,.13);--wa-accent:#FF7DB3;--wa-quote-bg:rgba(0,0,0,.24);--wa-chip-bg:#34286f;--wa-chip-ink:#ffffff}
+
+/* --- header: avatar & musik pindah ke menu ⋮ --- */
+html body #header-avatar,html body #pn-hbtn{display:none!important}
+
+/* --- navigasi lama dipindah ke menu ⋮ (elemen tetap ada di DOM agar skrip lama tidak error) --- */
+html body #nav-feed-side,html body #nav-journal-side,html body #nav-finance-side,html body #nav-p2p-side,html body #app-main aside .mt-auto{display:none!important}
+html body #mnav-feed,html body #mnav-journal,html body #mnav-finance,html body #mnav-p2p,html body #app-main nav.fixed>button[onclick="handleLogout()"]{display:none!important}
+html body #mnav-chat,html body #mnav-telepon{flex:1 1 0;min-width:0}
+#mnav-telepon{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 12px;position:relative}
+#mnav-chat.wa-on span,#mnav-telepon.wa-on span{color:#FFB800!important;font-weight:800}
+#mnav-chat.wa-on .material-symbols-outlined,#mnav-telepon.wa-on .material-symbols-outlined{font-variation-settings:'FILL' 1}
+
+/* --- menu ⋮ --- */
+#wa-menu-back{position:fixed;inset:0;z-index:104;display:none}
+#wa-menu{position:fixed;top:54px;right:8px;z-index:105;width:250px;max-width:calc(100vw - 16px);background:var(--wa-pop-bg);color:var(--wa-pop-ink);border:1px solid var(--wa-pop-line);border-radius:18px;box-shadow:0 18px 44px -12px rgba(0,0,0,.55);padding:6px;display:none;transform-origin:top right;max-height:calc(100dvh - 70px);overflow-y:auto}
+#wa-menu.open,#wa-menu-back.open{display:block}
+#wa-menu.open{animation:waPop .14s ease-out}
+@keyframes waPop{from{opacity:0;transform:scale(.92)}}
+.wa-mhead{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px 10px;border:0;background:none;color:inherit;text-align:left;cursor:pointer;border-radius:12px}
+.wa-mhead:hover{background:var(--wa-pop-hover)}
+.wa-mhead img{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none}
+.wa-mhead b{display:block;font-size:14px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-mhead small{display:block;font-size:12px;color:var(--wa-pop-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-mi{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:12px;font-weight:700;font-size:14px;text-align:left;color:inherit;background:none;border:0;cursor:pointer}
+.wa-mi:hover,.wa-mi:active{background:var(--wa-pop-hover)}
+.wa-mi .material-symbols-outlined{font-size:21px;opacity:.85}
+.wa-mi.danger{color:#ef4444}
+.wa-mi .wa-mb{margin-left:auto;background:#F59E0B;color:#fff;border-radius:999px;font-size:10px;min-width:17px;height:17px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center}
+.wa-msep{height:1px;background:var(--wa-pop-line);margin:4px 8px}
+
+/* --- balas / reaksi / aksi pesan --- */
+.chat-bubble-wrap{position:relative}
+.chat-bubble-row{touch-action:pan-y;-webkit-touch-callout:none}
+.wa-quote{display:block;border-left:4px solid var(--wa-accent);background:var(--wa-quote-bg);border-radius:8px;padding:5px 9px;margin:0 0 6px;cursor:pointer;max-width:100%;overflow:hidden;text-align:left;min-width:120px}
+.wa-quote b{display:block;font-size:12px;line-height:1.3;color:var(--wa-accent);font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-quote span{display:block;font-size:12.5px;line-height:1.35;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-bubble.sticker .wa-quote{background:var(--wa-chip-bg);color:var(--wa-chip-ink)}
+.wa-reacts{display:flex;flex-wrap:wrap;gap:4px;margin:-7px 6px 2px;position:relative;z-index:1}
+.chat-bubble-row.me .wa-reacts{justify-content:flex-end}
+.wa-react{display:inline-flex;align-items:center;gap:3px;background:var(--wa-chip-bg);color:var(--wa-chip-ink);border:1px solid var(--wa-pop-line);border-radius:999px;padding:0 7px;font-size:14px;line-height:21px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.22)}
+.wa-react small{font-size:11px;font-weight:800}
+.wa-react.mine{border-color:var(--wa-accent);box-shadow:0 0 0 1px var(--wa-accent),0 2px 6px rgba(0,0,0,.22)}
+.wa-more{position:absolute;top:3px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:#fff;display:none;place-items:center;cursor:pointer;z-index:2;padding:0}
+.wa-more .material-symbols-outlined{font-size:18px}
+@media (hover:hover){.chat-bubble-wrap:hover>.wa-more{display:grid}}
+.wa-sel>.chat-bubble-wrap>.chat-bubble{outline:2px solid var(--wa-accent);outline-offset:2px}
+.wa-flash>.chat-bubble-wrap>.chat-bubble{animation:waFlash 1.2s}
+@keyframes waFlash{0%,60%{box-shadow:0 0 0 4px var(--wa-accent)}100%{box-shadow:0 0 0 0 transparent}}
+#wa-pop-back{position:fixed;inset:0;z-index:106;background:rgba(10,8,30,.4);display:none}
+#wa-pop{position:fixed;z-index:107;display:none;flex-direction:column;gap:8px;width:min(300px,calc(100vw - 24px))}
+#wa-pop-back.open{display:block}
+#wa-pop.open{display:flex;animation:waPop .14s ease-out}
+.wa-emos{display:flex;align-items:center;justify-content:space-between;background:var(--wa-pop-bg);border:1px solid var(--wa-pop-line);border-radius:999px;padding:5px 7px;box-shadow:0 12px 30px -10px rgba(0,0,0,.55)}
+.wa-emos button{font-size:25px;width:40px;height:40px;border-radius:50%;background:none;border:0;cursor:pointer;line-height:1;color:var(--wa-pop-ink);transition:transform .12s}
+.wa-emos button:active{transform:scale(1.3)}
+.wa-emos button.on{background:var(--wa-pop-hover)}
+.wa-emos .wa-plus .material-symbols-outlined{font-size:24px;vertical-align:middle}
+.wa-acts{background:var(--wa-pop-bg);border:1px solid var(--wa-pop-line);border-radius:16px;padding:4px;box-shadow:0 12px 30px -10px rgba(0,0,0,.55)}
+.wa-replybar{position:absolute;left:0;right:0;bottom:100%;display:none;align-items:center;gap:10px;padding:8px 12px;background:var(--wa-pop-bg);color:var(--wa-pop-ink);border:1px solid var(--wa-pop-line);border-bottom:0;border-radius:14px 14px 0 0}
+.wa-replybar.show{display:flex}
+.wa-rb-body{flex:1;min-width:0;border-left:4px solid var(--wa-accent);padding-left:8px}
+.wa-rb-body b{display:block;font-size:12px;color:var(--wa-accent);font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-rb-body span{display:block;font-size:13px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-rb-x{width:30px;height:30px;border-radius:50%;border:0;background:var(--wa-pop-hover);color:inherit;cursor:pointer;display:grid;place-items:center;flex:none}
+#chat-thread-view.wa-reply-on #chat-messages,#group-thread-view.wa-reply-on #group-messages{padding-bottom:68px}
+
+/* --- teruskan pesan --- */
+#wa-fwd{position:fixed;inset:0;z-index:108;background:rgba(10,8,30,.55);display:none;align-items:flex-end;justify-content:center}
+#wa-fwd.open{display:flex}
+.wa-fwd-box{width:100%;max-width:520px;max-height:86dvh;display:flex;flex-direction:column;background:var(--wa-pop-bg);color:var(--wa-pop-ink);border-radius:22px 22px 0 0;border:1px solid var(--wa-pop-line);animation:waUp .2s ease-out}
+@media(min-width:640px){#wa-fwd{align-items:center}.wa-fwd-box{border-radius:22px;max-height:80dvh}}
+@keyframes waUp{from{transform:translateY(40px);opacity:.4}}
+.wa-fwd-head{display:flex;align-items:center;gap:8px;padding:14px 14px 8px}
+.wa-fwd-head h3{flex:1;font-size:16px;font-weight:800;margin:0}
+.wa-fwd-q{margin:0 14px 8px;padding:7px 10px;border-left:4px solid var(--wa-accent);background:var(--wa-quote-bg);border-radius:8px;font-size:13px;opacity:.95;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-fwd-search{margin:0 14px 8px;display:block;width:calc(100% - 28px);border-radius:999px;border:1px solid var(--wa-pop-line);background:var(--wa-pop-hover);color:inherit;padding:9px 14px;font-size:15px;outline:0}
+.wa-fwd-list{flex:1;overflow-y:auto;padding:0 8px 8px;min-height:140px}
+.wa-fwd-row{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border-radius:14px;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
+.wa-fwd-row:hover{background:var(--wa-pop-hover)}
+.wa-fwd-row img,.wa-fwd-row .wa-gav{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none}
+.wa-gav{display:grid;place-items:center;background:#7C5CFF;color:#fff}
+.wa-fwd-row b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-fwd-row small{display:block;font-size:12px;color:var(--wa-pop-sub)}
+.wa-fwd-row .wa-chk{margin-left:auto;width:24px;height:24px;border-radius:50%;border:2px solid var(--wa-pop-line);display:grid;place-items:center;flex:none;color:transparent}
+.wa-fwd-row.sel .wa-chk{background:var(--wa-accent);border-color:var(--wa-accent);color:#fff}
+.wa-fwd-foot{display:flex;align-items:center;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--wa-pop-line)}
+.wa-fwd-foot span{flex:1;font-size:13px;color:var(--wa-pop-sub)}
+.wa-btn{border:0;border-radius:999px;padding:10px 18px;font-weight:800;font-size:14px;cursor:pointer;background:var(--wa-accent);color:#fff}
+.wa-btn:disabled{opacity:.45;cursor:default}
+.wa-btn.ghost{background:var(--wa-pop-hover);color:inherit}
+.wa-empty{text-align:center;padding:28px 12px;color:var(--wa-pop-sub);font-size:13px}
+
+/* --- laman Telepon --- */
+#tab-telepon{--tp-surf:rgba(255,255,255,.14);--tp-surf2:rgba(255,255,255,.2);--tp-line:rgba(255,255,255,.2);--tp-tx:#fff;--tp-sub:#c9c3f2;color:var(--tp-tx)}
+html:not(.cute-dark) #tab-telepon{--tp-surf:rgba(255,255,255,.85);--tp-surf2:rgba(139,92,246,.12);--tp-line:rgba(30,27,75,.12);--tp-tx:#1E1B4B;--tp-sub:#6b6790}
+#tab-telepon .tp-title{font-size:20px;font-weight:900;color:var(--tp-tx)}
+.tp-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:var(--tp-surf);border:1px solid var(--tp-line);color:var(--tp-tx);font-size:12px;cursor:pointer;max-width:48vw}
+.tp-chip .tp-mono{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+#rtcDot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+#rtcDot.dot-online{background:var(--tp-ok);box-shadow:0 0 8px var(--tp-ok)}
+#rtcDot.dot-offline{background:#f59e0b}
+.tp-ic{width:38px;height:38px;border-radius:50%;border:0;background:transparent;color:var(--tp-tx);display:inline-grid;place-items:center;cursor:pointer;flex:none;text-decoration:none}
+.tp-ic:active,.tp-ic:hover{background:var(--tp-surf2)}
+.tp-ic.green{color:var(--tp-ok)}
+.tp-pane{display:none}
+.tp-pane.on{display:block}
+.tp-search{display:flex;align-items:center;gap:6px;background:var(--tp-surf);border:1px solid var(--tp-line);border-radius:999px;padding:2px 4px 2px 14px;margin-bottom:10px}
+.tp-search input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--tp-tx);font-size:16px;padding:9px 0;box-shadow:none}
+.tp-search input::placeholder{color:var(--tp-sub)}
+.tp-sub{font-size:12px;color:var(--tp-sub)}
+.tp-sec{font-size:12px;font-weight:800;color:var(--tp-sub);margin:14px 4px 6px}
+.tp-list{background:var(--tp-surf);border:1px solid var(--tp-line);border-radius:18px;overflow:hidden}
+.tp-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--tp-line);flex-wrap:wrap;cursor:pointer}
+.tp-row:last-child{border-bottom:0}
+.tp-av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px;flex:none}
+.tp-main{flex:1;min-width:0}
+.tp-name{font-weight:800;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-name.miss{color:var(--tp-bad)}
+.tp-rsub{font-size:12px;color:var(--tp-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-rexp{display:none;width:100%;gap:6px;flex-wrap:wrap;padding:2px 0 4px 54px}
+.tp-row.open .tp-rexp{display:flex}
+.tp-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--tp-line);background:var(--tp-surf2);color:var(--tp-tx);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none}
+.tp-btn.pri{background:var(--c-amber,#FFB800);border-color:transparent;color:#091A4B}
+.tp-btn .material-symbols-outlined{font-size:18px}
+.tp-empty{text-align:center;padding:30px 12px;color:var(--tp-sub);font-size:13px}
+.tp-hdr{display:flex;align-items:center;justify-content:space-between;margin:0 4px 8px}
+.tp-hdr h3{margin:0;font-size:16px;font-weight:800}
+.tp-link{background:none;border:0;color:var(--c-amber,#FFB800);font-weight:800;font-size:13px;cursor:pointer}
+.tp-card{background:var(--tp-surf);border:1px solid var(--tp-line);border-radius:18px;padding:14px;margin-bottom:10px}
+.tp-card h4{margin:0 0 4px;font-size:15px;font-weight:800}
+.tp-card p{margin:0 0 10px}
+.tp-dir{font-weight:900;margin-right:4px}
+.tp-dir.in{color:var(--tp-ok)}.tp-dir.out{color:#38BDF8}.tp-dir.miss{color:var(--tp-bad)}
+.tp-dial{background:var(--tp-surf);border:1px solid var(--tp-line);border-radius:18px;padding:14px;text-align:center;margin-bottom:10px}
+.tp-dial input{width:100%;background:transparent;border:0;outline:0;text-align:center;font-size:28px;font-weight:700;color:var(--tp-tx);letter-spacing:.04em;box-shadow:none}
+.tp-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:0 auto 14px}
+.tp-keys button{aspect-ratio:1.5/1;border-radius:20px;border:1px solid var(--tp-line);background:var(--tp-surf);color:var(--tp-tx);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.tp-keys button b{font-size:22px}
+.tp-keys button span{font-size:9px;letter-spacing:.14em;color:var(--tp-sub);min-height:11px}
+.tp-keys button:active{background:var(--tp-surf2)}
+.tp-dialact{display:flex;justify-content:center;align-items:center;gap:22px}
+.tp-callbtn{width:64px;height:64px;border-radius:50%;background:#1fae5a;color:#fff;display:grid;place-items:center;text-decoration:none}
+.tp-sheet-in{max-width:420px;width:calc(100% - 24px);padding:20px;color:var(--tp-tx)}
+.tp-inp{display:block;width:100%;margin:0 0 10px;border-radius:14px;border:1px solid var(--tp-line);background:var(--tp-surf2);color:var(--tp-tx);padding:11px 14px;font-size:16px;outline:0}
+#tp-add-in{background:var(--wa-pop-bg);color:var(--wa-pop-ink);border-radius:22px;border:1px solid var(--wa-pop-line);--tp-line:var(--wa-pop-line);--tp-surf2:var(--wa-pop-hover);--tp-tx:var(--wa-pop-ink)}
+#tp-add-in h3{margin:0 0 12px;font-size:17px;font-weight:800}
+
+</style>
+<script src="/js/pn-aksi.js?v=1"></script>
+<script src="/js/pn-callchat.js?v=1"></script>
+<script src="/js/pn-ultah.js?v=2" charset="utf-8"></script>
 </body>
 </html>

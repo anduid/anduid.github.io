@@ -8,7 +8,7 @@ const I18N = {
   id: {
     nav_header: 'Navigasi', nav_feed: 'Feed', nav_chat: 'Chat', nav_journal: 'Jurnal', nav_finance: 'Keuangan', nav_profile: 'Profil', nav_admin: 'Admin', nav_logout: 'Keluar',
     fin_toast_fail_active_target: 'Gagal menyimpan target aktif', fin_toast_incomplete_tx: 'Lengkapi semua data transaksi.',
-    fin_locked_title: 'Menu Keuangan Terkunci', fin_locked_desc: 'Tonton iklan singkat untuk membuka menu Keuangan selama 24 jam ke depan.',
+    fin_locked_title: 'Menu Keuangan Terkunci', fin_locked_desc: 'Menu Keuangan hanya bisa dibuka lewat aplikasi Android Pesaner.', fin_get_app: 'Buka di Aplikasi Android',
     fin_locked_btn: 'Tonton Iklan untuk Buka', fin_locked_web_note: 'Fitur ini hanya bisa dibuka lewat aplikasi Android Pesaner.',
     fin_toast_unlocked: 'Menu Keuangan terbuka!', fin_toast_ad_incomplete: 'Iklan belum selesai ditonton, coba lagi.', fin_toast_need_app: 'Buka lewat aplikasi Android Pesaner untuk menonton iklan.',
     fin_toast_save_tx_fail: 'Gagal menyimpan transaksi.', fin_toast_tx_saved: 'Transaksi disimpan.', fin_toast_server_fail: 'Gagal terhubung ke server',
@@ -181,7 +181,7 @@ const I18N = {
   en: {
     nav_header: 'Navigation', nav_feed: 'Feed', nav_chat: 'Chat', nav_journal: 'Journal', nav_finance: 'Finance', nav_profile: 'Profile', nav_admin: 'Admin', nav_logout: 'Log Out',
     fin_toast_fail_active_target: 'Failed to save active target', fin_toast_incomplete_tx: 'Please complete all transaction fields.',
-    fin_locked_title: 'Finance Menu Locked', fin_locked_desc: 'Watch a short ad to unlock the Finance menu for the next 24 hours.',
+    fin_locked_title: 'Finance Menu Locked', fin_locked_desc: 'The Finance menu is only available in the Pesaner Android app.', fin_get_app: 'Get the Android App',
     fin_locked_btn: 'Watch Ad to Unlock', fin_locked_web_note: 'This feature can only be unlocked from the Pesaner Android app.',
     fin_toast_unlocked: 'Finance menu unlocked!', fin_toast_ad_incomplete: 'Ad was not finished, please try again.', fin_toast_need_app: 'Open the Pesaner Android app to watch the ad.',
     fin_toast_save_tx_fail: 'Failed to save transaction.', fin_toast_tx_saved: 'Transaction saved.', fin_toast_server_fail: 'Failed to connect to server',
@@ -786,7 +786,7 @@ function financeUnlockKey() {
   return 'pesaner_fin_unlock_' + (currentUser ? currentUser.username : 'anon');
 }
 
-function isFinanceUnlocked() { return true; }
+function isFinanceUnlocked() { return false; } // Web: Keuangan hanya tersedia di aplikasi Android
 function _isFinanceUnlockedLegacy() {
   try {
     const raw = localStorage.getItem(financeUnlockKey());
@@ -957,6 +957,7 @@ function _initAppOrig() {
       let tries = 0;
       const openIt = () => {
         try {
+          if (!currentUser) throw new Error('sesi belum siap');
           if (ctype === 'group') openGroupThread(ckey, cname);
           else openChatThreadByUsername(ckey.replace(/^@/, ''));
         } catch (e) { if (++tries < 8) setTimeout(openIt, 700); }
@@ -2307,11 +2308,14 @@ async function updateChatBadge() {
     }
     try { if (typeof pwaOnUnread === 'function') pwaOnUnread(total, total - lastKnownUnreadTotal); } catch (e) {}
     lastKnownUnreadTotal = total;
+    try { if (navigator.setAppBadge) (total ? navigator.setAppBadge(total) : navigator.clearAppBadge()).catch(() => {}); } catch (e) {}
     try { localStorage.setItem('pesaner_unread_' + currentUser.username, String(total)); } catch (e) {}
 
     ['chat-badge-side', 'chat-badge-mobile'].forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;
+      el.style.display = total > 0 ? 'flex' : 'none';
+      el.textContent = total;
       if (total > 0) {
         el.textContent = total > 99 ? '99+' : total;
         el.classList.remove('hidden');
@@ -2436,6 +2440,16 @@ function backToChatList() {
 // chat masuk. Memastikan tab Chat aktif lalu langsung membuka thread yang
 // dituju. Nama tampilan diambil dari daftar percakapan yang sudah ada; kalau
 // belum ada di cache, tampilkan username dulu sebagai placeholder.
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (ev) => {
+  if (!ev.data || ev.data.type !== 'pesaner-open') return;
+  const d = ev.data.data || {};
+  const key = String(d.chatKey || '').trim();
+  if (!currentUser) return;
+  if (!key) { switchTab(d.tab || 'chat'); return; }
+  if (d.chatType === 'group') { switchTab('chat'); openGroupThread(key, d.chatName || 'Grup'); }
+  else openChatThreadByUsername(key.replace(/^@/, ''));
+});
+
 async function openChatThreadByUsername(username) {
   if (!currentUser) return; // sesi belum siap, akan dicoba lagi lewat pendingOpenChatUsername di native
   switchTab('chat');
@@ -2504,6 +2518,7 @@ async function pollNewChatMessages() {
       const fresh = latestById[m.id];
       if (fresh) {
         if (m.read !== fresh.read) { m.read = fresh.read; changed = true; }
+        if (m.content !== fresh.content) { m.content = fresh.content; m.type = fresh.type; m.fileUrl = fresh.fileUrl; m.fileName = fresh.fileName; changed = true; }
         if ((m.reactionsJson || '') !== (fresh.reactionsJson || '')) { m.reactionsJson = fresh.reactionsJson || ''; changed = true; }
         if (fresh.viewOnceState && m.viewOnceState !== fresh.viewOnceState) { m.viewOnceState = fresh.viewOnceState; changed = true; }
         if (m.status !== 'sent') { m.status = 'sent'; changed = true; }
@@ -2705,7 +2720,7 @@ function openGroupThread(groupId, name) {
   apiCall('getGroupInfo', { groupId }).then(res => {
     if (res.success) document.getElementById('group-thread-member-count').textContent = res.group.members.length + ' anggota';
   }).catch(() => {});
-  apiCall('markGroupRead', { groupId, username: currentUser.username }).catch(() => {});
+  apiCall('markGroupRead', { groupId, username: currentUser.username }).then(updateChatBadge).catch(() => {});
 
   if (groupThreadPollInterval) clearInterval(groupThreadPollInterval);
   groupThreadPollInterval = setInterval(() => { if (!document.hidden) window.__pnRun('group'); }, 2000);
@@ -2758,6 +2773,9 @@ async function pollNewGroupMessages() {
     const res = await apiCall('getGroupMessages', { groupId: activeGroupId, username: currentUser.username, offset: 0, limit: CHAT_PAGE_SIZE });
     const latest = res.messages || [];
     const waReactChanged = (typeof waSyncReactions === 'function') ? waSyncReactions(groupMessages, latest) : false;
+    let edited = false;
+    groupMessages.forEach(m => { const f = latest.find(x => x.id === m.id); if (f && f.content !== m.content) { Object.assign(m, f); edited = true; } });
+    if (edited) renderGroupMessages();
     const knownIds = new Set(groupMessages.map(m => m.id));
     const newOnes = latest.filter(m => !knownIds.has(m.id)).map(m => Object.assign({ status: 'sent' }, m));
     if (newOnes.length) {
