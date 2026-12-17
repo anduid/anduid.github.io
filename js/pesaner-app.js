@@ -2498,7 +2498,7 @@ async function pollNewChatMessages() {
     const latestById = {};
     latest.forEach(m => { latestById[m.id] = m; });
 
-    let changed = false;
+    let changed = window.__pnP2P ? window.__pnP2P.reconcile(latest) : false;
     // Perbarui status baca (✓✓) untuk pesan yang sudah pernah ditampilkan
     chatMessages.forEach(m => {
       const fresh = latestById[m.id];
@@ -3161,6 +3161,7 @@ async function sendChatMessage() {
   chatMessages.push(tempMsg);
   renderChatMessages();
   scrollChatToBottom();
+  if (window.__pnP2P) window.__pnP2P.send(activeChatUsername, content, chatMessages);
 
   try {
     const res = await apiCall('sendMessage', { fromUsername: currentUser.username, toUsername: activeChatUsername, content });
@@ -3950,7 +3951,9 @@ function attToggleNote(box) {
 }
 // Hanya satu media yang diputar pada satu waktu.
 document.addEventListener('play', function (e) {
-  document.querySelectorAll('video, audio').forEach(el => { if (el !== e.target && !el.paused) el.pause(); });
+  // Video/suara panggilan dan pratinjau kamera (srcObject) dikecualikan: ketiganya harus jalan bersamaan.
+  if (e.target.srcObject) return;
+  document.querySelectorAll('video, audio').forEach(el => { if (el !== e.target && !el.srcObject && !el.paused) el.pause(); });
 }, true);
 // Render ulang daftar pesan tanpa memutus media yang sedang diputar.
 function attSetMessagesHtml(container, html) {

@@ -1,11 +1,11 @@
-/* Pesaner — Service Worker (v9)
+/* Pesaner — Service Worker (v10)
  * - Cache ringan & aman: network-first untuk halaman Pesaner, stale-while-revalidate untuk aset statis & CDN
  * - Deteksi otomatis host: aman untuk andu.my.id/pesaner (tidak menyentuh blog) maupun root pesaner.andu.my.id/
  * - Push FCM untuk chat & telepon saat background/tertutup + memicu 'pesaner-chat-push' untuk #pn-push-sync
  * - Menyimpan token sesi di IndexedDB SW agar aksi Tolak telepon background tetap terautentikasi di code.gs
  * - Panggilan API Apps Script, Firebase RTDB, dan semua non-GET TIDAK pernah di-cache. */
 
-const VERSION = 'pesaner-v9';
+const VERSION = 'pesaner-v11';
 const PESANER_API = 'https://script.google.com/macros/s/AKfycbyohmBDHfhqdb7Vc8GXp49q0MXzL8eI0LJSZ9eogoRQmHCqGU95bAEBxpPSUx9MhY02/exec';
 
 const IS_SUBDOMAIN = self.location.hostname.indexOf('pesaner.') === 0;
@@ -22,15 +22,16 @@ const CORE = [
   '/pesaner-icons/badge-96.png',
   '/assets/piner/piner-loader.webp',
   '/assets/css/pesaner-tailwind.css?v=7',
-  '/js/andu-call-js.js?v=8',
+  '/js/andu-call-js.js?v=9',
   '/js/emoji-picker-script.js?v=6',
   '/js/inline-2.js?v=6',
   '/js/loc-share-js.js?v=6',
-  '/js/pesaner-app.js?v=7',
+  '/js/pesaner-app.js?v=9',
   '/js/pesaner-ux-script.js?v=6',
   '/js/pn-js.js?v=6',
   '/js/pn-notif-upgrade.js?v=6',
   '/js/pn-realtime.js?v=6',
+  '/js/pn-p2p.js?v=1',
   '/js/pwa-js.js?v=6',
   '/js/stk-lib-script.js?v=6',
   '/js/wa-upgrade-js.js?v=6'

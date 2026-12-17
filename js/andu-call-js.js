@@ -275,6 +275,8 @@ function showNotice(text, isErr) {
     } catch (e) {}
   }
 
+  window.__pnIce = async () => { await ensureIce(); return ICE_SERVERS; };
+
   function resolveOwnShortId() {
     try {
       const u = JSON.parse(localStorage.getItem('pesaner_user') || 'null');
