@@ -5,7 +5,7 @@
  * - Menyimpan token sesi di IndexedDB SW agar aksi Tolak telepon background tetap terautentikasi di code.gs
  * - Panggilan API Apps Script, Firebase RTDB, dan semua non-GET TIDAK pernah di-cache. */
 
-const VERSION = 'pesaner-v13-ultah2';
+const VERSION = 'pesaner-v16-livelocation';
 const PESANER_API = 'https://script.google.com/macros/s/AKfycbyohmBDHfhqdb7Vc8GXp49q0MXzL8eI0LJSZ9eogoRQmHCqGU95bAEBxpPSUx9MhY02/exec';
 
 const IS_SUBDOMAIN = self.location.hostname.indexOf('pesaner.') === 0;
@@ -22,10 +22,11 @@ const CORE = [
   '/pesaner-icons/badge-96.png',
   '/assets/piner/piner-loader.webp',
   '/assets/css/pesaner-tailwind.css?v=7',
-  '/js/andu-call-js.js?v=9',
+  '/js/andu-call-js.js?v=10',
   '/js/emoji-picker-script.js?v=6',
   '/js/inline-2.js?v=6',
   '/js/loc-share-js.js?v=6',
+  '/js/loc-live.js?v=1',
   '/js/pesaner-app.js?v=10',
   '/js/pesaner-ux-script.js?v=6',
   '/js/pn-js.js?v=6',

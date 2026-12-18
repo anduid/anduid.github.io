@@ -4207,6 +4207,7 @@ function pnHSgo(i){
 
 
 <script id="loc-share-js" charset="utf-8" src="/js/loc-share-js.js?v=6"></script>
+<script charset="utf-8" src="/js/loc-live.js?v=1"></script>
 <script id="newbie-ux-engine">
 (function () {
   const STEPS = [
@@ -4436,6 +4437,7 @@ document.addEventListener('click',function(e){
   <div class="cs-panel" id="csPanel">
     <div class="cs-ctl"><button type="button" class="cbtn dark" id="btnSpk" onclick="toggleSpeaker()" aria-label="Speaker"><svg class="ic"><use href="#i-speaker"/></svg></button><span id="lblSpk">Speaker</span></div>
     <div class="cs-ctl"><button type="button" class="cbtn dark" id="btnMute" onclick="toggleMute()" aria-label="Senyapkan"><svg class="ic"><use href="#i-mic"/></svg><svg class="ic slash"><use href="#i-slash"/></svg></button><span id="lblMute">Senyapkan</span></div>
+    <div class="cs-ctl" id="ctlVid" style="display:none"><button type="button" class="cbtn dark" id="btnVid" onclick="switchToVideo()" aria-label="Beralih ke video"><svg class="ic"><use href="#i-video"/></svg></button><span id="lblVid">Video</span></div>
     <div class="cs-ctl" id="ctlCam" style="display:none"><button type="button" class="cbtn dark" id="btnCam" onclick="toggleCamera()" aria-label="Kamera"><svg class="ic"><use href="#i-video"/></svg><svg class="ic slash"><use href="#i-slash"/></svg></button><span id="lblCam">Kamera</span></div>
     <div class="cs-ctl" id="ctlFlip" style="display:none"><button type="button" class="cbtn dark" id="btnFlip" onclick="flipCamera()" aria-label="Balik kamera"><svg class="ic"><use href="#i-flip"/></svg></button><span>Balik</span></div>
     <div class="cs-ctl"><button type="button" class="cbtn red" onclick="endWebRtcCall()" aria-label="Akhiri"><svg class="ic rot"><use href="#i-phone"/></svg></button><span>Akhiri</span></div>
@@ -4497,7 +4499,7 @@ document.addEventListener('click',function(e){
 })();
 
 </script>
-<script id="andu-call-js" charset="utf-8" src="/js/andu-call-js.js?v=9"></script>
+<script id="andu-call-js" charset="utf-8" src="/js/andu-call-js.js?v=10"></script>
 <script>function anduCallFromChat(v){ if(typeof activeChatUsername==="undefined"||!activeChatUsername){return} if(typeof anduCallStart!=="function"){showToast("Fitur telepon belum siap");return} anduCallStart(activeChatUsername,!!v); }</script>
 <script id="pesaner-ux-script" charset="utf-8" src="/js/pesaner-ux-script.js?v=6"></script>
 <!-- ===== WA-style: menu ⋮, aksi pesan, teruskan ===== -->
@@ -4797,5 +4799,6 @@ html:not(.cute-dark) #tab-telepon{--tp-surf:rgba(255,255,255,.85);--tp-surf2:rgb
 <script src="/js/pn-aksi.js?v=1"></script>
 <script src="/js/pn-callchat.js?v=1"></script>
 <script src="/js/pn-ultah.js?v=2" charset="utf-8"></script>
+<script src="/js/pn-stiker.js?v=1" charset="utf-8"></script>
 </body>
 </html>

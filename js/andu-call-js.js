@@ -400,6 +400,7 @@ function showNotice(text, isErr) {
     document.getElementById('csSpacer').style.display = withVideo ? '' : 'none';
     document.getElementById('ctlCam').style.display = withVideo ? '' : 'none';
     document.getElementById('ctlFlip').style.display = withVideo ? '' : 'none';
+    document.getElementById('ctlVid').style.display = withVideo ? 'none' : '';
     spkLoud = true;
     document.getElementById('btnSpk').classList.remove('off');
     document.getElementById('lblSpk').textContent = 'Speaker';
@@ -469,6 +470,7 @@ function showNotice(text, isErr) {
   };
 
   function cleanupAllCallState(noticeMsg, isErr) {
+    vsReset();
     const wasOutgoing = callState === 'calling';
     const endTarget = currentPeerLabel, endVideo = callWithVideo;
     stopRingback();
@@ -542,6 +544,7 @@ function showNotice(text, isErr) {
       setTimeout(() => { if (activeMediaCall === call && call.peerConnection) tuneSenders(call.peerConnection); }, 2000);
     });
     const pc = call.peerConnection;
+    if (pc) vsHook(pc);
     if (pc) pc.addEventListener('iceconnectionstatechange', () => {
       if (activeMediaCall !== call) return;
       const st = pc.iceConnectionState;
@@ -597,6 +600,7 @@ function showNotice(text, isErr) {
       if (!msg || typeof msg !== 'object') return;
       const sig = msg.sig;
       const from = msg.from || toShortId(conn.peer);
+      if (vsHandle(sig, msg, conn)) return;
 
       if (sig === 'ring' && !isCaller) {
         if (callState === 'connecting' && msg.callId === activeCallId) {
@@ -1103,6 +1107,174 @@ function showNotice(text, isErr) {
       if (!withVideo || e.name === 'NotAllowedError') throw e;
       return navigator.mediaDevices.getUserMedia({ audio: true, video: true });
     }
+  }
+
+  // ===== Beralih dari telepon suara ke video (seperti WhatsApp) =====
+  // Alur: A ketuk "Video" -> kirim vid-req -> B menyetujui (vid-ok) -> A buka kamera, tambah track video ke
+  // koneksi yang sama, kirim vid-offer -> B jawab (vid-answer, plus kamera B bila diizinkan). Panggilan tidak diputus.
+  let vsPending = false, vsBusy = false, vsReqTm = null, vsBusyTm = null, vsAskEl = null;
+  function vsPc() { return activeMediaCall && activeMediaCall.peerConnection; }
+  function vsLabel(t) { const l = document.getElementById('lblVid'); if (l) l.textContent = t || 'Video'; }
+  function vsClearAsk() { if (vsAskEl) { try { vsAskEl.remove(); } catch (e) {} vsAskEl = null; } }
+  function vsReset() {
+    vsPending = false; vsBusy = false;
+    clearTimeout(vsReqTm); vsReqTm = null; clearTimeout(vsBusyTm); vsBusyTm = null;
+    vsClearAsk(); vsLabel('Video');
+  }
+  function vsBusyFor(ms) { vsBusy = true; clearTimeout(vsBusyTm); vsBusyTm = setTimeout(() => { vsBusy = false; vsBusyTm = null; }, ms); }
+  function vsHook(pc) {
+    if (!pc || pc.__vsHooked) return;
+    pc.__vsHooked = true;
+    pc.addEventListener('track', (ev) => {
+      if (ev.track.kind !== 'video') return;
+      const rv = document.getElementById('remoteVideo');
+      if (!rv) return;
+      rv.muted = true; // suara tetap lewat <audio> agar tidak dobel
+      rv.srcObject = (ev.streams && ev.streams[0]) || new MediaStream([ev.track]);
+      playEl(rv);
+      ev.track.addEventListener('unmute', () => playEl(rv));
+    });
+  }
+  function vsEnterVideoUI() {
+    const $ = (id) => document.getElementById(id);
+    callWithVideo = true;
+    stopVoiceVisualizer();
+    $('voiceStage').classList.remove('show'); $('videoStage').classList.add('show');
+    $('csSpacer').style.display = ''; $('ctlCam').style.display = ''; $('ctlFlip').style.display = ''; $('ctlVid').style.display = 'none';
+    $('btnCam').classList.toggle('off', !!camOff); $('lblCam').textContent = camOff ? 'Kamera mati' : 'Kamera';
+    vsLabel('Video');
+    showLocal();
+    try {
+      if (window.AndroidBridge && AndroidBridge.callAudioSpeaker) {   // video: pakai speaker (bukan earpiece)
+        spkLoud = true; AndroidBridge.callAudioSpeaker(true);
+        $('btnSpk').classList.remove('off'); $('btnSpk').classList.add('white'); $('lblSpk').textContent = 'Speaker';
+      }
+    } catch (e) {}
+    if (typeof updateProximity === 'function') updateProximity();
+    const rv = $('remoteVideo'), ra = $('remoteAudio');
+    if (rv && ra && ra.srcObject && !rv.srcObject) { rv.muted = true; rv.srcObject = ra.srcObject; playEl(rv); }
+  }
+  window.switchToVideo = function () {
+    if (callWithVideo) return;
+    if (callState !== 'connected' || !vsPc()) { toast('Tunggu sampai panggilan tersambung'); return; }
+    if (vsPending || vsBusy) return;
+    vsPending = true; vsLabel('Menunggu…');
+    sendSig({ sig: 'vid-req', from: myShortId });
+    toast('Meminta @' + currentPeerLabel + ' beralih ke video…');
+    vsReqTm = setTimeout(() => {
+      if (!vsPending) return;
+      vsPending = false; vsLabel('Video');
+      sendSig({ sig: 'vid-cancel', from: myShortId });
+      toast('@' + currentPeerLabel + ' belum menjawab permintaan video');
+    }, 30000);
+  };
+  function vsAsk() {
+    vsClearAsk();
+    const card = document.getElementById('activeCallCard');
+    if (!card) return;
+    const d = document.createElement('div');
+    d.style.cssText = 'position:absolute;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:20;background:rgba(20,24,36,.97);color:#fff;border-radius:18px;padding:14px;box-shadow:0 8px 28px rgba(0,0,0,.45);text-align:center;font-size:14px';
+    const bs = 'border:0;border-radius:999px;padding:9px 20px;font-weight:700;font-size:14px;cursor:pointer;';
+    d.innerHTML = '<div style="font-weight:700;margin-bottom:10px">@' + esc(currentPeerLabel) + ' ingin beralih ke panggilan video</div>' +
+      '<div style="display:flex;gap:10px;justify-content:center">' +
+      '<button type="button" data-a="no" style="' + bs + 'background:rgba(255,255,255,.16);color:#fff">Tolak</button>' +
+      '<button type="button" data-a="yes" style="' + bs + 'background:#1fae5a;color:#fff">Terima</button></div>';
+    card.appendChild(d); vsAskEl = d;
+    const tm = setTimeout(() => { if (vsAskEl === d) { vsClearAsk(); sendSig({ sig: 'vid-no', from: myShortId }); } }, 30000);
+    d.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('[data-a]');
+      if (!b) return;
+      clearTimeout(tm); vsClearAsk();
+      if (b.dataset.a === 'yes') { vsBusyFor(40000); sendSig({ sig: 'vid-ok', from: myShortId }); }
+      else sendSig({ sig: 'vid-no', from: myShortId });
+    });
+  }
+  async function vsOffer(cid) {
+    vsBusyFor(40000);
+    let added = null;
+    try {
+      const pc = vsPc();
+      if (!pc || !inCall(cid)) throw new Error('panggilan tidak aktif');
+      added = await openCamera(facingMode, '');
+      added.enabled = true; camOff = false;
+      localStream.addTrack(added); watchTrack(added);
+      pc.addTrack(added, localStream);
+      vsEnterVideoUI();
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      sendSig({ sig: 'vid-offer', sdp: pc.localDescription.sdp, from: myShortId });
+    } catch (e) {
+      console.warn('[Telepon] gagal beralih ke video:', e);
+      toast(e && e.name === 'NotAllowedError' ? 'Izin kamera ditolak' : 'Kamera tidak bisa dibuka, tetap panggilan suara');
+      if (added && !callWithVideo) { try { added.stop(); localStream.removeTrack(added); } catch (e2) {} }
+      sendSig({ sig: 'vid-cancel', from: myShortId });
+      vsBusy = false;
+    }
+  }
+  async function vsAnswer(sdp, cid) {
+    try {
+      const pc = vsPc();
+      if (!pc || !inCall(cid) || !sdp) return;
+      vsHook(pc);
+      await pc.setRemoteDescription({ type: 'offer', sdp: sdp });
+      try {   // kamera sendiri; bila ditolak, tetap bisa melihat video lawan
+        const t = await openCamera(facingMode, '');
+        t.enabled = true; camOff = false;
+        localStream.addTrack(t); watchTrack(t);
+        pc.addTrack(t, localStream);
+      } catch (e) { camOff = true; toast('Kamera tidak bisa dibuka — kamu hanya melihat video lawan'); }
+      const ans = await pc.createAnswer();
+      await pc.setLocalDescription(ans);
+      sendSig({ sig: 'vid-answer', sdp: pc.localDescription.sdp, from: myShortId });
+      vsEnterVideoUI();
+      setTimeout(() => { if (vsPc() === pc) tuneSenders(pc); }, 2000);
+    } catch (e) {
+      console.warn('[Telepon] gagal menjawab video:', e);
+      toast('Gagal beralih ke video');
+    }
+    vsBusy = false;
+  }
+  async function vsGotAnswer(sdp, cid) {
+    try {
+      const pc = vsPc();
+      if (!pc || !inCall(cid) || !sdp) return;
+      await pc.setRemoteDescription({ type: 'answer', sdp: sdp });
+      setTimeout(() => { if (vsPc() === pc) tuneSenders(pc); }, 2000);
+    } catch (e) { console.warn('[Telepon] jawaban video gagal:', e); toast('Gagal beralih ke video'); }
+    vsBusy = false;
+  }
+  // true = pesan ditangani di sini
+  function vsHandle(sig, msg, conn) {
+    if (typeof sig !== 'string' || sig.indexOf('vid-') !== 0) return false;
+    if (callState !== 'connected') return true;
+    const cid = activeCallId;
+    if (sig === 'vid-req') {
+      if (callWithVideo) return true;
+      if (vsPending) {   // kedua pihak minta bersamaan: yang ID-nya lebih kecil menang, yang lain mengalah
+        if (String(myShortId) < String(toShortId(conn.peer))) return true;
+        vsPending = false; clearTimeout(vsReqTm); vsLabel('Video');
+        vsBusyFor(40000); sendSig({ sig: 'vid-ok', from: myShortId });
+        return true;
+      }
+      vsAsk();
+    } else if (sig === 'vid-ok') {
+      if (!vsPending) return true;
+      vsPending = false; clearTimeout(vsReqTm); vsLabel('Video');
+      vsOffer(cid);
+    } else if (sig === 'vid-no') {
+      if (!vsPending) return true;
+      vsPending = false; clearTimeout(vsReqTm); vsLabel('Video');
+      toast('@' + currentPeerLabel + ' menolak beralih ke video');
+    } else if (sig === 'vid-cancel') {
+      const had = vsBusy || !!vsAskEl;
+      vsClearAsk(); vsBusy = false; clearTimeout(vsBusyTm); vsBusyTm = null;
+      if (had) toast('Peralihan ke video dibatalkan');
+    } else if (sig === 'vid-offer') {
+      vsAnswer(msg.sdp, cid);
+    } else if (sig === 'vid-answer') {
+      vsGotAnswer(msg.sdp, cid);
+    }
+    return true;
   }
 
   // ===== Integrasi Pesaner =====
