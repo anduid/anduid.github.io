@@ -53,7 +53,7 @@
     '#pnc-chat .pnc-nm{flex:1;min-width:0;line-height:1.2}#pnc-chat .pnc-nm b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pnc-chat .pnc-nm small{font-size:11px;opacity:.65}',
     '#pnc-chat .pnc-x{flex:none;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:15px;cursor:pointer}',
     '#pnc-msgs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}',
-    '#pnc-msgs:empty::before{content:"Belum ada pesan. Tulis sesuatu 👋";margin:auto;font-size:13px;opacity:.6}',
+    '#pnc-msgs .pnc-empty{margin:auto;font-size:13px;opacity:.6;text-align:center}',
     '#pnc-chat .chat-input-bar{padding:6px 10px 8px!important;margin:0;background:transparent!important;position:static!important;display:flex;gap:8px;align-items:flex-end}',
     '#pnc-chat .chat-input-bar .chat-textarea{min-height:40px;max-height:110px;padding:8px 14px!important;font-size:15px!important}',
     '#pnc-chat .chat-input-bar .btn-primary{min-height:40px;padding:0 16px}',
@@ -90,7 +90,7 @@
     '<input type="file" id="pnc-f-audio" accept="audio/*" class="hidden"/>' +
     '<div class="chat-input-bar flex gap-2 items-end">' +
       '<button type="button" id="pnc-plus" aria-label="Buka menu lampiran" title="Lampiran" class="flex items-center justify-center rounded-full flex-shrink-0" style="width:38px;height:38px;background:#F3F4F6;margin-bottom:2px"><span class="material-symbols-outlined text-lg">add</span></button>' +
-      '<textarea id="pnc-input" class="chat-textarea" rows="1" enterkeyhint="send" maxlength="2000" placeholder="Tulis pesan..."></textarea>' +
+      '<textarea id="pnc-input" class="chat-textarea" rows="1" enterkeyhint="send" maxlength="5000" placeholder="Tulis pesan..."></textarea>' +
       '<button type="button" id="pnc-send" class="btn-primary text-sm py-2.5 px-4 flex-shrink-0">Kirim</button>' +
     '</div>';
   function tile(n, emoji, label, a, b, d, fn) {
@@ -177,7 +177,7 @@
     pending = pending.filter((p) => !ids.has(String(p.id)));
     const all = server.concat(pending);
     const near = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 90;
-    const html = all.map(bubble).join('');
+    const html = all.length ? all.map(bubble).join('') : '<div class="pnc-empty">Belum ada pesan. Tulis sesuatu 👋</div>';
     if (typeof attSetMessagesHtml === 'function') attSetMessagesHtml(msgsEl, html); else msgsEl.innerHTML = html;
     if (forceBottom || near) msgsEl.scrollTop = msgsEl.scrollHeight;
   }

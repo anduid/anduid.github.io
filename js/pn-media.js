@@ -100,9 +100,96 @@
 
   function pickRecorderMime() {
     if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
-    var list = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    // WebM lebih dulu: paling andal di Chrome/Android WebView. MP4 hanya cadangan (Safari).
+    var list = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4'];
     for (var i = 0; i < list.length; i++) { try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {} }
     return '';
+  }
+
+  /* ---- WebM hasil MediaRecorder tidak punya durasi (Infinity) -> sisipkan elemen Duration ---- */
+  function vint(u8, p) { // baca EBML variable-int; kembalikan {len, val, unk}
+    var b = u8[p], len = 1, mask = 0x80;
+    while (len <= 8 && !(b & mask)) { len++; mask >>= 1; }
+    if (len > 8) return null;
+    var val = b & (mask - 1), allOnes = (val === mask - 1);
+    for (var i = 1; i < len; i++) { val = val * 256 + u8[p + i]; if (u8[p + i] !== 255) allOnes = false; }
+    return { len: len, val: val, unk: allOnes };
+  }
+  async function fixWebmDuration(blob, durSec) {
+    try {
+      if (!/webm/.test(blob.type)) return blob;
+      var head = new Uint8Array(await blob.slice(0, 4096).arrayBuffer());
+      var p = 0;
+      if (!(head[0] === 0x1A && head[1] === 0x45 && head[2] === 0xDF && head[3] === 0xA3)) return blob;
+      var sz = vint(head, 4); p = 4 + sz.len + sz.val;                 // lewati header EBML
+      if (!(head[p] === 0x18 && head[p + 1] === 0x53 && head[p + 2] === 0x80 && head[p + 3] === 0x67)) return blob;
+      var ss = vint(head, p + 4); if (!ss || !ss.unk) return blob;      // hanya Segment berukuran "unknown"
+      p += 4 + ss.len;
+      while (p < head.length - 12) {
+        var idLen = 1, m = 0x80; while (idLen <= 4 && !(head[p] & m)) { idLen++; m >>= 1; }
+        var id = 0; for (var i = 0; i < idLen; i++) id = id * 256 + head[p + i];
+        var es = vint(head, p + idLen); if (!es) return blob;
+        var start = p + idLen + es.len, end = start + es.val;
+        if (id === 0x1549A966) {                                         // Info
+          if (end > head.length) return blob;
+          var info = head.subarray(start, end), scale = 1000000, q = 0;
+          while (q < info.length - 2) {
+            var cl = 1, cm = 0x80; while (cl <= 4 && !(info[q] & cm)) { cl++; cm >>= 1; }
+            var cid = 0; for (var k = 0; k < cl; k++) cid = cid * 256 + info[q + k];
+            var cs = vint(info, q + cl); if (!cs) break;
+            if (cid === 0x4489) return blob;                             // sudah ada Duration
+            if (cid === 0x2AD7B1) { var v = 0; for (var z = 0; z < cs.val; z++) v = v * 256 + info[q + cl + cs.len + z]; scale = v || scale; }
+            q += cl + cs.len + cs.val;
+          }
+          var dur = new Uint8Array(11); dur[0] = 0x44; dur[1] = 0x89; dur[2] = 0x88;
+          new DataView(dur.buffer).setFloat64(3, durSec * 1e9 / scale, false);
+          var nl = info.length + dur.length;
+          var hdr = new Uint8Array(4 + 8); hdr.set([0x15, 0x49, 0xA9, 0x66, 0x01]);
+          for (var j = 6, t = nl; j >= 0; j--) { hdr[5 + j] = t % 256; t = Math.floor(t / 256); }
+          return new Blob([head.subarray(0, p), hdr, info, dur, blob.slice(end)], { type: blob.type });
+        }
+        p = end;
+      }
+    } catch (e) { console.warn('[pn-media] fix durasi webm gagal', e && e.message); }
+    return blob;
+  }
+
+  /* ---- ukur kecerahan frame (deteksi video hitam) ---- */
+  var lumCv = null;
+  function lum(el) {
+    try {
+      if (!lumCv) { lumCv = document.createElement('canvas'); lumCv.width = lumCv.height = 16; }
+      var c = lumCv.getContext('2d', { willReadFrequently: true });
+      c.drawImage(el, 0, 0, 16, 16);
+      var d = c.getImageData(0, 0, 16, 16).data, sum = 0;
+      for (var i = 0; i < d.length; i += 4) sum += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+      return sum / (d.length / 4);
+    } catch (e) { return -1; }
+  }
+  // Putar hasil kompresi dan pastikan gambarnya muncul (tidak hitam) & waktu berjalan.
+  async function verifyPlayable(blob, srcLum) {
+    var u = URL.createObjectURL(blob), v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = u;
+    try {
+      await new Promise(function (res, rej) {
+        var t = setTimeout(function () { rej(new Error('verifikasi timeout')); }, 8000);
+        v.onloadeddata = function () { clearTimeout(t); res(); };
+        v.onerror = function () { clearTimeout(t); rej(new Error('hasil tidak bisa dibuka')); };
+      });
+      await v.play();
+      var best = -1, t0 = v.currentTime, moved = false;
+      for (var i = 0; i < 12; i++) {
+        await new Promise(function (r) { setTimeout(r, 250); });
+        best = Math.max(best, lum(v));
+        if (v.currentTime > t0 + 0.2) moved = true;
+        if (moved && best > 12) break;
+      }
+      if (!moved) return false;
+      if (best < 0) return false;
+      if (srcLum > 20 && best < Math.min(10, srcLum * 0.3)) return false; // sumber terang tapi hasil hitam
+      return true;
+    } catch (e) { return false; }
+    finally { try { v.pause(); } catch (e) {} v.removeAttribute('src'); try { v.load(); } catch (e) {} URL.revokeObjectURL(u); }
   }
 
   async function compressVideo(file) {
@@ -114,7 +201,7 @@
     var url = URL.createObjectURL(file);
     var v = document.createElement('video');
     v.src = url; v.playsInline = true; v.preload = 'auto'; v.setAttribute('playsinline', '');
-    var ac = null, rec = null, raf = 0, done = false, skipped = false, timer = 0;
+    var ac = null, rec = null, raf = 0, done = false, skipped = false, timer = 0, srcLum = 0;
     var cleanup = function () {
       done = true; cancelAnimationFrame(raf); clearTimeout(timer);
       try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {}
@@ -126,7 +213,7 @@
     try {
       await new Promise(function (res, rej) {
         var t = setTimeout(function () { rej(new Error('metadata timeout')); }, 10000);
-        v.onloadedmetadata = function () { clearTimeout(t); res(); };
+        v.onloadeddata = function () { clearTimeout(t); res(); }; // frame pertama sudah siap digambar
         v.onerror = function () { clearTimeout(t); rej(new Error('video tidak terbaca')); };
       });
       var dur = v.duration;
@@ -136,6 +223,9 @@
       var cw = Math.max(2, Math.round(v.videoWidth * s / 2) * 2), ch = Math.max(2, Math.round(v.videoHeight * s / 2) * 2);
       var c = document.createElement('canvas'); c.width = cw; c.height = ch;
       var ctx = c.getContext('2d');
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cw, ch);
+      ctx.drawImage(v, 0, 0, cw, ch);                 // gambar frame pertama SEBELUM merekam
+      srcLum = Math.max(0, lum(v));
 
       ac = new AC();
       try { if (ac.state === 'suspended') await ac.resume(); } catch (e) {}
@@ -155,17 +245,19 @@
       var label = 'Mengompres video… ';
       pill(label + '0%', function () { vidCancel && vidCancel(); });
 
+      var lastLum = 0;
       var draw = function () {
         if (done) return;
         try { ctx.drawImage(v, 0, 0, cw, ch); } catch (e) {}
+        var now = performance.now();
+        if (now - lastLum > 500) { lastLum = now; srcLum = Math.max(srcLum, lum(v)); }
         pill(label + Math.min(99, Math.round(v.currentTime / dur * 100)) + '%', function () { vidCancel && vidCancel(); });
         raf = requestAnimationFrame(draw);
       };
       v.onended = function () { try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {} };
-      // jaring pengaman bila tak pernah selesai (tab di latar belakang, dll.)
       timer = setTimeout(function () { skipped = true; try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {} }, dur * 1000 * 2 + 20000);
 
-      rec.start(1000);
+      rec.start(500);
       await v.play(); // gagal bila diblokir kebijakan autoplay -> masuk catch -> file asli
       draw();
       await stopped;
@@ -173,6 +265,13 @@
       var blob = ok ? new Blob(chunks, { type: (rec.mimeType || mime).split(';')[0] }) : null;
       cleanup();
       if (!blob || blob.size >= file.size * CFG.gain) return null;
+
+      blob = await fixWebmDuration(blob, dur);
+      pill('Memeriksa hasil kompresi…');
+      var good = await verifyPlayable(blob, srcLum);
+      pillOff();
+      if (!good) { console.warn('[pn-media] hasil kompresi gagal diverifikasi, kirim video asli'); return null; }
+
       var ext = /mp4/.test(blob.type) ? 'mp4' : 'webm';
       var base = (file.name || 'video').replace(/\.[A-Za-z0-9]{2,5}$/, '');
       return { file: new File([blob], base + '.' + ext, { type: blob.type, lastModified: Date.now() }), ext: ext };
@@ -210,6 +309,7 @@
     };
     w.__pnm = 1; window[fn] = w;
   }
+  window.pnmFixWebm = fixWebmDuration;
   window.pnmPrepare = prepare; // dipakai chat dalam panggilan
   wrap('uploadThenSendChatFile');
   wrap('uploadThenSendGroupFile');

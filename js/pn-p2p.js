@@ -72,7 +72,7 @@
         let msg;
         try { msg = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(b.iv) }, key, new Uint8Array(b.data)))); }
         catch (e) { continue; }
-        if (openWith() !== from || seen.has(msg.cid) || Math.abs(Date.now() - msg.at) > 600000 || String(msg.content).length > 1000) return;
+        if (openWith() !== from || seen.has(msg.cid) || Math.abs(Date.now() - msg.at) > 600000 || String(msg.content).length > 5000) return;
         seen.add(msg.cid);
         chatMessages.push({ id: 'p2p_' + msg.cid, fromUsername: activeChatUsername, toUsername: currentUser.username,
           content: String(msg.content), createdAt: new Date().toISOString(), read: false, status: 'pending', p2pAt: Date.now() });

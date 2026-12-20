@@ -37,7 +37,7 @@
         '<div class="pn-card">' +
           '<div class="pn-hd"><span class="pn-ic"><span class="material-symbols-outlined">' + (opts.icon || 'edit') + '</span></span><h3></h3></div>' +
           (opts.text ? '<p class="pn-sub"></p>' : '') +
-          (edit ? '<textarea rows="3" maxlength="2000" spellcheck="true" enterkeyhint="done"></textarea><div class="pn-meta"><span class="pn-left"></span><span class="pn-cnt"></span></div>' : '') +
+          (edit ? '<textarea rows="3" maxlength="5000" spellcheck="true" enterkeyhint="done"></textarea><div class="pn-meta"><span class="pn-left"></span><span class="pn-cnt"></span></div>' : '') +
           '<div class="pn-row"><button type="button" class="pn-no">Batal</button><button type="button" class="pn-ok"></button></div>' +
         '</div>';
       d.querySelector('h3').textContent = opts.title || '';
@@ -58,7 +58,7 @@
         if (!ta) return;
         const v = ta.value.trim();
         ok.disabled = expired || !v || v === opts.value.trim();
-        cnt.textContent = ta.value.length + '/2000';
+        cnt.textContent = ta.value.length + '/5000';
         ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, window.innerHeight * 0.4) + 'px';
       };
       const onKey = (e) => {

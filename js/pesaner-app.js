@@ -125,7 +125,7 @@ const I18N = {
     toast_journal_update_fail: 'Gagal memperbarui catatan', toast_journal_deleted: 'Catatan dihapus',
     toast_delete_fail: 'Gagal menghapus', toast_journal_delete_fail: 'Gagal menghapus catatan',
     toast_chatlist_fail: 'Gagal memuat daftar chat', toast_msgs_fail: 'Gagal memuat pesan',
-    toast_msgs_more_fail: 'Gagal memuat pesan sebelumnya', toast_max_1000: 'Pesan maksimal 1000 karakter',
+    toast_msgs_more_fail: 'Gagal memuat pesan sebelumnya', toast_max_1000: 'Pesan maksimal 5000 karakter',
     toast_send_fail: 'Gagal mengirim pesan', toast_search_user_fail: 'Gagal mencari user',
     toast_max_280: 'Maksimal 280 karakter', toast_post_created: 'Post berhasil dibuat!',
     toast_post_create_fail: 'Gagal membuat post', toast_server_fail: 'Gagal terhubung ke server',
@@ -161,7 +161,7 @@ const I18N = {
     sm_content_too_long: 'Konten terlalu panjang (maks 280 karakter)', sm_content_empty: 'Konten tidak boleh kosong',
     sm_password_min: 'Password minimal 6 karakter', sm_wrong_password: 'Password salah',
     sm_recipient_not_found: 'Penerima tidak ditemukan', sm_sender_not_found: 'Pengirim tidak ditemukan',
-    sm_msg_too_long: 'Pesan terlalu panjang (maks 1000 karakter)', sm_msg_empty: 'Pesan tidak boleh kosong',
+    sm_msg_too_long: 'Pesan terlalu panjang (maks 5000 karakter)', sm_msg_empty: 'Pesan tidak boleh kosong',
     sm_post_created: 'Post berhasil dibuat', sm_post_deleted: 'Post dihapus', sm_post_not_found: 'Post tidak ditemukan',
     sm_profile_updated: 'Profil diperbarui', sm_all_fields_required: 'Semua field wajib diisi', sm_sent: 'Terkirim',
     sm_cant_follow_self: 'Tidak bisa mengikuti diri sendiri', sm_cant_msg_self: 'Tidak bisa mengirim pesan ke diri sendiri',
@@ -298,7 +298,7 @@ const I18N = {
     toast_journal_update_fail: 'Failed to update entry', toast_journal_deleted: 'Entry deleted',
     toast_delete_fail: 'Failed to delete', toast_journal_delete_fail: 'Failed to delete entry',
     toast_chatlist_fail: 'Failed to load chat list', toast_msgs_fail: 'Failed to load messages',
-    toast_msgs_more_fail: 'Failed to load earlier messages', toast_max_1000: 'Message max 1000 characters',
+    toast_msgs_more_fail: 'Failed to load earlier messages', toast_max_1000: 'Message max 5000 characters',
     toast_send_fail: 'Failed to send message', toast_search_user_fail: 'Failed to search users',
     toast_max_280: 'Maximum 280 characters', toast_post_created: 'Post created!',
     toast_post_create_fail: 'Failed to create post', toast_server_fail: 'Failed to connect to server',
@@ -334,7 +334,7 @@ const I18N = {
     sm_content_too_long: 'Content too long (max 280 characters)', sm_content_empty: 'Content cannot be empty',
     sm_password_min: 'Password must be at least 6 characters', sm_wrong_password: 'Incorrect password',
     sm_recipient_not_found: 'Recipient not found', sm_sender_not_found: 'Sender not found',
-    sm_msg_too_long: 'Message too long (max 1000 characters)', sm_msg_empty: 'Message cannot be empty',
+    sm_msg_too_long: 'Message too long (max 5000 characters)', sm_msg_empty: 'Message cannot be empty',
     sm_post_created: 'Post created successfully', sm_post_deleted: 'Post deleted', sm_post_not_found: 'Post not found',
     sm_profile_updated: 'Profile updated', sm_all_fields_required: 'All fields are required', sm_sent: 'Sent',
     sm_cant_follow_self: 'You cannot follow yourself', sm_cant_msg_self: 'You cannot message yourself',
@@ -448,7 +448,7 @@ const SERVER_MSG_KEYS = {
   'Password salah': 'sm_wrong_password',
   'Penerima tidak ditemukan': 'sm_recipient_not_found',
   'Pengirim tidak ditemukan': 'sm_sender_not_found',
-  'Pesan terlalu panjang (maks 1000 karakter)': 'sm_msg_too_long',
+  'Pesan terlalu panjang (maks 5000 karakter)': 'sm_msg_too_long',
   'Pesan tidak boleh kosong': 'sm_msg_empty',
   'Post berhasil dibuat': 'sm_post_created',
   'Post dihapus': 'sm_post_deleted',
@@ -569,23 +569,25 @@ function resolveAvatarUrl(userLike) {
 function timeAgo(dateStr) {
   const d = new Date(dateStr);
   const diff = (Date.now() - d.getTime()) / 1000;
-  if (diff < 60) return 'baru saja';
+  const en = currentLang === 'en';
+  if (diff < 60) return en ? 'just now' : 'baru saja';
   if (diff < 3600) return Math.floor(diff/60) + 'm';
-  if (diff < 86400) return Math.floor(diff/3600) + 'j';
-  return Math.floor(diff/86400) + 'h';
+  if (diff < 86400) return Math.floor(diff/3600) + (en ? 'h' : 'j');
+  return Math.floor(diff/86400) + (en ? 'd' : 'h');
 }
 
 // Format tanggal & waktu lengkap, misal: "27 Jul 2026, 14:30"
 function formatDateTime(dateStr) {
   const d = new Date(dateStr);
   if (isNaN(d.getTime())) return '';
-  const bulan = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-  const tgl = d.getDate();
-  const bln = bulan[d.getMonth()];
-  const thn = d.getFullYear();
   const jam = String(d.getHours()).padStart(2,'0');
   const menit = String(d.getMinutes()).padStart(2,'0');
-  return `${tgl} ${bln} ${thn}, ${jam}:${menit}`;
+  if (currentLang === 'en') {
+    const mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return `${mon[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}, ${jam}:${menit}`;
+  }
+  const bulan = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  return `${d.getDate()} ${bulan[d.getMonth()]} ${d.getFullYear()}, ${jam}:${menit}`;
 }
 
 function showToast(msg, type='success') {
@@ -2829,7 +2831,7 @@ async function sendGroupChatMessage() {
   const input = document.getElementById('group-input');
   const content = input.value.trim();
   if (!content || !activeGroupId) return;
-  if (content.length > 1000) { showToast(t('toast_max_1000'), 'error'); return; }
+  if (content.length > 5000) { showToast(t('toast_max_1000'), 'error'); return; }
 
   input.value = '';
   autoGrowTextarea(input);
@@ -3162,7 +3164,7 @@ async function sendChatMessage() {
   const input = document.getElementById('chat-input');
   const content = input.value.trim();
   if (!content || !activeChatUsername) return;
-  if (content.length > 1000) { showToast(t('toast_max_1000'), 'error'); return; }
+  if (content.length > 5000) { showToast(t('toast_max_1000'), 'error'); return; }
 
   input.value = '';
   autoGrowTextarea(input); updateChatInputMode();
