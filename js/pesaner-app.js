@@ -146,6 +146,10 @@ const I18N = {
     wa_mood_default: 'Biasa Aja', wa_mood_gelisah: 'Gelisah', wa_mood_happy: 'Happy', wa_mood_kaya: 'Kaya',
     wa_mood_kecewa: 'Kecewa', wa_mood_keren: 'Keren', wa_mood_marah: 'Marah', wa_mood_miskin: 'Miskin',
     wa_mood_sad: 'Sedih', wa_mood_tampan: 'Tampan',
+    wa_mood_semangat: 'Semangat', wa_mood_cinta: 'Cinta', wa_mood_bangga: 'Bangga', wa_mood_cantik: 'Cantik', wa_mood_kangen: 'Kangen',
+    wa_mood_bosan: 'Bosan', wa_mood_lelah: 'Lelah', wa_mood_mengantuk: 'Mengantuk', wa_mood_hampa: 'Hampa', wa_mood_bete: 'Bete',
+    wa_mood_sebal: 'Sebal', wa_mood_benci: 'Benci', wa_mood_sinis: 'Sinis', wa_mood_khawatir: 'Khawatir', wa_mood_takut: 'Takut',
+    wa_mood_heran: 'Heran', wa_mood_bingung: 'Bingung', wa_mood_cemburu: 'Cemburu', wa_mood_curiga: 'Curiga',
     wa_no_posts: 'Kamu belum punya post.', wa_show_date: 'Tampilkan tanggal post di pojok kiri bawah gambar',
     wa_line2_label: 'Baris 2 — Sub-teks (opsional)', wa_line2_ph: 'Contoh: #MoodHariIni',
     wa_font_size: 'Ukuran teks:', wa_size_sm: 'Kecil', wa_size_md: 'Sedang', wa_size_lg: 'Besar',
@@ -319,6 +323,10 @@ const I18N = {
     wa_mood_default: 'Just Fine', wa_mood_gelisah: 'Anxious', wa_mood_happy: 'Happy', wa_mood_kaya: 'Rich',
     wa_mood_kecewa: 'Disappointed', wa_mood_keren: 'Cool', wa_mood_marah: 'Angry', wa_mood_miskin: 'Broke',
     wa_mood_sad: 'Sad', wa_mood_tampan: 'Handsome',
+    wa_mood_semangat: 'Excited', wa_mood_cinta: 'In Love', wa_mood_bangga: 'Proud', wa_mood_cantik: 'Pretty', wa_mood_kangen: 'Missing You',
+    wa_mood_bosan: 'Bored', wa_mood_lelah: 'Tired', wa_mood_mengantuk: 'Sleepy', wa_mood_hampa: 'Empty', wa_mood_bete: 'Moody',
+    wa_mood_sebal: 'Annoyed', wa_mood_benci: 'Hateful', wa_mood_sinis: 'Cynical', wa_mood_khawatir: 'Worried', wa_mood_takut: 'Scared',
+    wa_mood_heran: 'Surprised', wa_mood_bingung: 'Confused', wa_mood_cemburu: 'Jealous', wa_mood_curiga: 'Suspicious',
     wa_no_posts: "You don't have any posts yet.", wa_show_date: 'Show post date in the bottom-left corner',
     wa_line2_label: 'Line 2 — Sub-text (optional)', wa_line2_ph: 'e.g. #MoodToday',
     wa_font_size: 'Text size:', wa_size_sm: 'Small', wa_size_md: 'Medium', wa_size_lg: 'Large',
@@ -2635,14 +2643,14 @@ function chatBubbleContent(m) {
     const isAud = type !== 'video';
     const label = type === 'voice' ? '🎤 Pesan Suara' : (isAud ? '🎵 ' + escHtml(m.fileName || 'Audio') : escHtml(m.fileName || 'Video'));
     // Cadangan: kartu tautan lama (buka/unduh lewat viewer Drive) bila pemutaran langsung gagal.
-    const fallback = `<a class="att-fallback items-center gap-2" href="${url}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit;"><span class="material-symbols-outlined" style="font-size:28px;">${isAud ? 'audio_file' : 'movie'}</span><div class="min-w-0"><div class="text-xs font-bold truncate" style="max-width:160px;">${label}</div><div class="text-[11px] opacity-80">${isAud ? (m.duration ? escHtml(String(m.duration)) + 's · ' : '') : (sizeTxt ? sizeTxt + ' · ' : '')}Ketuk untuk buka/unduh</div></div></a>`;
+    const fallback = `<a class="att-fallback items-center gap-2" href="${url}" target="_blank" rel="noopener noreferrer"${(!isAud && fid) ? ` onclick="return attOpenDrivePreview('${fid}')"` : ''} style="text-decoration:none;color:inherit;"><span class="material-symbols-outlined" style="font-size:28px;">${isAud ? 'audio_file' : 'movie'}</span><div class="min-w-0"><div class="text-xs font-bold truncate" style="max-width:160px;">${label}</div><div class="text-[11px] opacity-80">${isAud ? (m.duration ? escHtml(String(m.duration)) + 's · ' : '') : (sizeTxt ? sizeTxt + ' · ' : '')}Ketuk untuk buka/unduh</div></div></a>`;
     let player;
     if (isNote) {
-      player = `<div class="att-note" onclick="attToggleNote(this)"><video src="${pu}#t=0.1"${fa} preload="metadata" playsinline loop onerror="attMediaFailed(this)" onplay="this.parentNode.classList.add('playing')" onpause="this.parentNode.classList.remove('playing')"></video><span class="att-play"><span class="material-symbols-outlined" style="font-size:52px;">play_circle</span></span></div><div class="text-[11px] opacity-80 text-center" style="margin-top:3px;">⭕ Video Note${dur}</div>`;
+      player = `<div class="att-note" onclick="attToggleNote(this)"><video src="${pu}#t=0.1"${fa} preload="metadata" playsinline loop onloadedmetadata="attVideoProbe(this)" onerror="attMediaFailed(this)" onplay="this.parentNode.classList.add('playing')" onpause="this.parentNode.classList.remove('playing')"></video><span class="att-play"><span class="material-symbols-outlined" style="font-size:52px;">play_circle</span></span></div><div class="text-[11px] opacity-80 text-center" style="margin-top:3px;">⭕ Video Note${dur}</div>`;
     } else if (isAud) {
       player = `<div class="text-[11px] font-bold" style="margin-bottom:4px;">${label}${dur}</div><audio class="att-player" src="${pu}"${fa} controls preload="metadata" onerror="attMediaFailed(this)" style="width:230px;max-width:100%;height:40px;display:block;"></audio>`;
     } else {
-      player = `<video class="att-player" src="${pu}#t=0.1"${fa} controls preload="metadata" playsinline onerror="attMediaFailed(this)" style="max-width:240px;max-height:300px;border-radius:12px;display:block;background:#000;"></video>`;
+      player = `<video class="att-player" src="${pu}#t=0.1"${fa} controls preload="metadata" playsinline onloadedmetadata="attVideoProbe(this)" onerror="attMediaFailed(this)" style="max-width:240px;max-height:300px;border-radius:12px;display:block;background:#000;"></video>`;
     }
     return `<div class="att-media">${player}${fallback}</div>${caption}`;
   }
@@ -3963,6 +3971,39 @@ async function attMediaFailed(el) {
     } catch (e) { /* lanjut ke kartu tautan */ }
   }
   w.classList.add('failed');
+}
+// Video yang kodeknya tidak didukung WebView hanya terdengar suaranya (tanpa gambar, tanpa error).
+// Deteksi itu lalu pakai cadangan: ambil via Apps Script -> kartu tautan -> pratinjau Drive.
+function attVideoBad(el) {
+  const w = el.closest('.att-media');
+  if (el.dataset.stage === 'blob' || !el.dataset.fid) { if (w) w.classList.add('failed'); }
+  else attMediaFailed(el);
+}
+function attVideoProbe(el) {
+  if (!el || el.tagName !== 'VIDEO') return;
+  if (!el.videoWidth) { attVideoBad(el); return; }
+  if (el.__pnProbe) return;
+  el.__pnProbe = 1;
+  el.addEventListener('playing', function () {
+    setTimeout(function () {
+      try {
+        const q = el.getVideoPlaybackQuality && el.getVideoPlaybackQuality();
+        if (!el.paused && el.currentTime > 1 && q && q.totalVideoFrames === 0) attVideoBad(el);
+      } catch (e) {}
+    }, 1800);
+  });
+}
+function attOpenDrivePreview(fid) {
+  if (!/^[\w-]+$/.test(fid || '')) return true;
+  const old = document.getElementById('att-drv-prev'); if (old) old.remove();
+  const en = (typeof currentLang !== 'undefined' && currentLang === 'en');
+  const d = document.createElement('div'); d.id = 'att-drv-prev';
+  d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);display:flex;flex-direction:column;';
+  d.innerHTML = '<div style="display:flex;justify-content:flex-end;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));"><button type="button" style="color:#fff;font-weight:800;font-size:14px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.18);border:0;">' + (en ? 'Close ✕' : 'Tutup ✕') + '</button></div>' +
+    '<iframe src="https://drive.google.com/file/d/' + fid + '/preview" allow="autoplay; fullscreen" allowfullscreen style="flex:1;width:100%;border:0;background:#000;"></iframe>';
+  d.querySelector('button').onclick = function () { d.remove(); };
+  document.body.appendChild(d);
+  return false;
 }
 function attToggleNote(box) {
   const v = box.querySelector('video');
@@ -5368,10 +5409,12 @@ function selectMood(mood) {
   document.querySelectorAll('[id^="mood-btn-"]').forEach(b => {
     b.style.borderColor = 'transparent';
     b.style.background = '';
+    const lb = b.querySelector('span:last-child'); if (lb) lb.style.color = '';
   });
   const btn = document.getElementById('mood-btn-' + mood);
   btn.style.borderColor = '#0077CC';
   btn.style.background = '#EFF6FF';
+  const selLb = btn.querySelector('span:last-child'); if (selLb) selLb.style.color = '#0F172A'; // latar terang -> teks gelap
   document.getElementById('btn-wa-next').disabled = false;
 }
 

@@ -14,6 +14,8 @@
   window.__pnKontak = true;
 
   var LS = 'pn_kontak_v1';
+  // Teks mengikuti pilihan bahasa (toggle ID/EN)
+  function L(id, en) { try { return (typeof currentLang !== 'undefined' && currentLang === 'en') ? en : id; } catch (e) { return id; } }
   var S = { user: '', loaded: false, at: 0, diterima: {}, menunggu: {}, masuk: {}, list: { diterima: [], menunggu: [], masuk: [] } };
   var loading = null, filterQ = '';
 
@@ -62,25 +64,25 @@
   /* ───────── aksi ───────── */
   function aksi(action, target, okMsg, extra) {
     return api(action, Object.assign({ target: target }, extra || {})).then(function (r) {
-      if (r && r.success) toast(okMsg); else toast((r && r.message) || 'Gagal, coba lagi', 'error');
+      if (r && r.success) toast(okMsg); else toast((r && r.message) || L('Gagal, coba lagi', 'Failed, please try again'), 'error');
       return load(true);
-    }).catch(function () { toast('Gagal, coba lagi', 'error'); });
+    }).catch(function () { toast(L('Gagal, coba lagi', 'Failed, please try again'), 'error'); });
   }
   var cancelArm = {};
-  window.pnKontakAdd = function (u) { aksi('mintaKontak', u, 'Permintaan kontak dikirim. Menunggu ' + nameOf(u) + ' follow back'); };
-  window.pnKontakAccept = function (u) { aksi('jawabKontak', u, 'Kamu dan ' + nameOf(u) + ' sekarang saling kontak', { jawab: 'terima' }); };
-  window.pnKontakDecline = function (u) { aksi('jawabKontak', u, 'Permintaan kontak ditolak', { jawab: 'tolak' }); };
+  window.pnKontakAdd = function (u) { aksi('mintaKontak', u, L('Permintaan kontak dikirim. Menunggu ' + nameOf(u) + ' follow back', 'Contact request sent. Waiting for ' + nameOf(u) + ' to follow back')); };
+  window.pnKontakAccept = function (u) { aksi('jawabKontak', u, L('Kamu dan ' + nameOf(u) + ' sekarang saling kontak', 'You and ' + nameOf(u) + ' are now contacts'), { jawab: 'terima' }); };
+  window.pnKontakDecline = function (u) { aksi('jawabKontak', u, L('Permintaan kontak ditolak', 'Contact request declined'), { jawab: 'tolak' }); };
   window.pnKontakCancel = function (u) {
     u = ck(u);
-    if (!cancelArm[u]) { cancelArm[u] = setTimeout(function () { delete cancelArm[u]; }, 3500); toast('Ketuk sekali lagi untuk membatalkan permintaan'); return; }
+    if (!cancelArm[u]) { cancelArm[u] = setTimeout(function () { delete cancelArm[u]; }, 3500); toast(L('Ketuk sekali lagi untuk membatalkan permintaan', 'Tap once more to cancel the request')); return; }
     clearTimeout(cancelArm[u]); delete cancelArm[u];
-    aksi('batalKontak', u, 'Permintaan kontak dibatalkan');
+    aksi('batalKontak', u, L('Permintaan kontak dibatalkan', 'Contact request cancelled'));
   };
   function deny(u) {
     var s = status(u), n = nameOf(u);
-    toast(s === 'menunggu' ? 'Menunggu ' + n + ' menerima permintaan kontak, baru bisa telepon'
-      : s === 'masuk' ? n + ' ingin jadi kontakmu. Terima dulu supaya bisa saling telepon'
-      : 'Telepon suara & video hanya untuk kontak. Tambahkan ' + n + ' sebagai kontak dulu', 'error');
+    toast(s === 'menunggu' ? L('Menunggu ' + n + ' menerima permintaan kontak, baru bisa telepon', 'Waiting for ' + n + ' to accept your contact request before you can call')
+      : s === 'masuk' ? L(n + ' ingin jadi kontakmu. Terima dulu supaya bisa saling telepon', n + ' wants to be your contact. Accept first so you can call each other')
+      : L('Telepon suara & video hanya untuk kontak. Tambahkan ' + n + ' sebagai kontak dulu', 'Voice & video calls are for contacts only. Add ' + n + ' as a contact first'), 'error');
   }
 
   /* ───────── penjaga panggilan ───────── */
@@ -125,16 +127,16 @@
     if (mutual) { b.style.display = 'none'; if (bar) bar.style.display = 'none'; return; }
     b.style.display = 'inline-flex';
     b.setAttribute('data-st', st || 'none');
-    b.innerHTML = st === 'menunggu' ? '<span class="material-symbols-outlined">hourglass_top</span><span>Menunggu</span>'
-      : st === 'masuk' ? '<span class="material-symbols-outlined">how_to_reg</span><span>Terima</span>'
-      : '<span class="material-symbols-outlined">person_add</span><span>Tambah</span>';
-    b.title = st === 'menunggu' ? 'Menunggu diterima (ketuk untuk membatalkan)' : st === 'masuk' ? 'Terima permintaan kontak' : 'Tambah kontak (follow)';
+    b.innerHTML = st === 'menunggu' ? '<span class="material-symbols-outlined">hourglass_top</span><span>' + L('Menunggu', 'Pending') + '</span>'
+      : st === 'masuk' ? '<span class="material-symbols-outlined">how_to_reg</span><span>' + L('Terima', 'Accept') + '</span>'
+      : '<span class="material-symbols-outlined">person_add</span><span>' + L('Tambah', 'Add') + '</span>';
+    b.title = st === 'menunggu' ? L('Menunggu diterima (ketuk untuk membatalkan)', 'Waiting for acceptance (tap to cancel)') : st === 'masuk' ? L('Terima permintaan kontak', 'Accept contact request') : L('Tambah kontak (follow)', 'Add contact (follow)');
     if (st === 'masuk') {
       if (!bar) { bar = document.createElement('div'); bar.id = 'pn-kon-bar'; hdr.parentNode.insertBefore(bar, hdr.nextSibling); }
       bar.style.display = 'flex';
-      bar.innerHTML = '<div class="pnk-t"><b>' + esc(nameOf(peer)) + '</b> memfollow kamu dan ingin jadi kontakmu. Terima = follow back, lalu kalian bisa saling telepon suara & video.</div>' +
-        '<button type="button" class="pnk-ok" onclick="pnKontakAccept(\'' + esc(peer) + '\')">Terima</button>' +
-        '<button type="button" class="pnk-no" onclick="pnKontakDecline(\'' + esc(peer) + '\')">Tolak</button>';
+      bar.innerHTML = '<div class="pnk-t"><b>' + esc(nameOf(peer)) + '</b> ' + L('memfollow kamu dan ingin jadi kontakmu. Terima = follow back, lalu kalian bisa saling telepon suara & video.', 'followed you and wants to be your contact. Accept = follow back, then you can call each other by voice & video.') + '</div>' +
+        '<button type="button" class="pnk-ok" onclick="pnKontakAccept(\'' + esc(peer) + '\')">' + L('Terima', 'Accept') + '</button>' +
+        '<button type="button" class="pnk-no" onclick="pnKontakDecline(\'' + esc(peer) + '\')">' + L('Tolak', 'Decline') + '</button>';
     } else if (bar) bar.style.display = 'none';
   }
 
@@ -151,25 +153,25 @@
     }
     if (!S.loaded) { box.innerHTML = ''; return; }
     var q = filterQ, rows = S.list.diterima.filter(function (x) { return !q || (x.name + ' ' + x.username).toLowerCase().indexOf(q) !== -1; });
-    var h = '<div class="tp-sec">Kontak Pesaner <span>(' + S.list.diterima.length + ')</span></div>';
+    var h = '<div class="tp-sec">' + L('Kontak Pesaner', 'Pesaner Contacts') + ' <span>(' + S.list.diterima.length + ')</span></div>';
     if (!rows.length) {
-      h += '<div class="tp-empty">' + (S.list.diterima.length ? 'Tidak ada kontak dengan nama itu.' :
-        'Belum ada kontak. Buka tab <b>Tambah kontak</b>, lalu kirim permintaan. Setelah saling follow, kontak muncul di sini dan bisa ditelepon.') + '</div>';
+      h += '<div class="tp-empty">' + (S.list.diterima.length ? L('Tidak ada kontak dengan nama itu.', 'No contacts with that name.') :
+        L('Belum ada kontak. Buka tab <b>Tambah kontak</b>, lalu kirim permintaan. Setelah saling follow, kontak muncul di sini dan bisa ditelepon.', 'No contacts yet. Open the <b>Add contact</b> tab, then send a request. Once you follow each other, the contact appears here and can be called.')) + '</div>';
     } else {
       h += '<div class="tp-list">' + rows.map(function (x) {
         var nm = x.name || x.username;
         return '<div class="tp-row" style="cursor:default"><div class="tp-av" style="background:' + hue(x.username) + '">' + esc(String(nm).slice(0, 1).toUpperCase()) + '</div>' +
           '<div class="tp-main"><div class="tp-name">' + esc(nm) + '</div><div class="tp-rsub tp-mono">@' + esc(x.username) + '</div></div>' +
-          btnIc('chat', x.username, 'chat', 'Kirim pesan') + btnIc('call', x.username, 'call', 'Telepon suara', 1) + btnIc('video', x.username, 'videocam', 'Telepon video', 1) + '</div>';
+          btnIc('chat', x.username, 'chat', L('Kirim pesan', 'Send message')) + btnIc('call', x.username, 'call', L('Telepon suara', 'Voice call'), 1) + btnIc('video', x.username, 'videocam', L('Telepon video', 'Video call'), 1) + '</div>';
       }).join('') + '</div>';
     }
     if (S.list.masuk.length) {
-      h += '<div class="tp-sec">Permintaan kontak <span>(' + S.list.masuk.length + ')</span></div><div class="tp-list">' + S.list.masuk.map(function (x) {
+      h += '<div class="tp-sec">' + L('Permintaan kontak', 'Contact requests') + ' <span>(' + S.list.masuk.length + ')</span></div><div class="tp-list">' + S.list.masuk.map(function (x) {
         var nm = x.name || x.username;
         return '<div class="tp-row" style="cursor:default"><div class="tp-av" style="background:' + hue(x.username) + '">' + esc(String(nm).slice(0, 1).toUpperCase()) + '</div>' +
-          '<div class="tp-main"><div class="tp-name">' + esc(nm) + '</div><div class="tp-rsub">ingin jadi kontakmu</div></div>' +
-          '<button type="button" class="pnk-ok" onclick="pnKontakAccept(\'' + esc(x.username) + '\')">Terima</button>' +
-          '<button type="button" class="pnk-no" onclick="pnKontakDecline(\'' + esc(x.username) + '\')">Tolak</button></div>';
+          '<div class="tp-main"><div class="tp-name">' + esc(nm) + '</div><div class="tp-rsub">' + L('ingin jadi kontakmu', 'wants to be your contact') + '</div></div>' +
+          '<button type="button" class="pnk-ok" onclick="pnKontakAccept(\'' + esc(x.username) + '\')">' + L('Terima', 'Accept') + '</button>' +
+          '<button type="button" class="pnk-no" onclick="pnKontakDecline(\'' + esc(x.username) + '\')">' + L('Tolak', 'Decline') + '</button></div>';
       }).join('') + '</div>';
     }
     if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
@@ -177,7 +179,7 @@
   function renderBadge() {
     var b = document.querySelector('#tel-tabs button[data-k="orang"]'); if (!b) return;
     var n = S.list.masuk.length;
-    var t = 'Tambah kontak' + (n ? ' (' + n + ')' : '');
+    var t = L('Tambah kontak', 'Add contact') + (n ? ' (' + n + ')' : '');
     if (b.textContent !== t) b.textContent = t;
   }
   // baris lain di menu Telepon (kontak lokal & hasil cari pengguna): sembunyikan telepon/video untuk non-kontak
@@ -193,10 +195,10 @@
     for (var j = 0; j < saves.length; j++) {
       var sv = saves[j], u = sv.getAttribute('data-peer'), st = status(u), nb = document.createElement('button');
       nb.type = 'button'; nb.className = 'pnk-mini';
-      if (st === 'menunggu') { nb.textContent = 'Menunggu'; nb.disabled = true; }
-      else if (st === 'masuk') { nb.textContent = 'Terima'; nb.setAttribute('onclick', "pnKontakAccept('" + esc(u) + "')"); nb.className += ' on'; }
-      else if (st === 'diterima') { nb.textContent = 'Kontak'; nb.disabled = true; }
-      else { nb.textContent = '+ Tambah'; nb.setAttribute('onclick', "pnKontakAdd('" + esc(u) + "')"); nb.className += ' on'; }
+      if (st === 'menunggu') { nb.textContent = L('Menunggu', 'Pending'); nb.disabled = true; }
+      else if (st === 'masuk') { nb.textContent = L('Terima', 'Accept'); nb.setAttribute('onclick', "pnKontakAccept('" + esc(u) + "')"); nb.className += ' on'; }
+      else if (st === 'diterima') { nb.textContent = L('Kontak', 'Contact'); nb.disabled = true; }
+      else { nb.textContent = L('+ Tambah', '+ Add'); nb.setAttribute('onclick', "pnKontakAdd('" + esc(u) + "')"); nb.className += ' on'; }
       sv.parentNode.replaceChild(nb, sv);
     }
   }
@@ -224,6 +226,15 @@
       var o = window.telOnSearch;
       window.telOnSearch = function (v) { filterQ = String(v || '').toLowerCase().trim(); try { renderMutual(); } catch (e) {} return o.apply(this, arguments); };
       window.telOnSearch.__pnk = true;
+    }
+    if (typeof window.setLang === 'function' && !window.setLang.__pnk) {
+      var sl = window.setLang;
+      window.setLang = function () {
+        var r = sl.apply(this, arguments);
+        setTimeout(function () { try { hdrKey = ''; var m = $('pn-kon-mutual'); if (m) m.__h = ''; renderAll(); } catch (e) {} }, 40);
+        return r;
+      };
+      window.setLang.__pnk = true;
     }
     if (typeof window.telTab === 'function' && !window.telTab.__pnk) {
       var t = window.telTab;

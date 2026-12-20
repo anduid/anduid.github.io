@@ -3560,12 +3560,12 @@ document.addEventListener('DOMContentLoaded',()=>{ const a=document.getElementBy
   });
 })();
 </script>
-<script charset="utf-8" src="/js/pesaner-app.js?v=aksi1"></script>
+<script charset="utf-8" src="/js/pesaner-app.js?v=aksi2"></script>
 <!-- ===================== PENGINGAT CHAT (IndexedDB: PesanerRemindersDB) ===================== -->
 <style id="rem-css">
 #rem-form-modal input[type=time]{background:rgba(255,255,255,.1)!important;color:#fff!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:10px;padding:10px 14px;font-size:14px;width:100%;color-scheme:dark;outline:none}
 #rem-form-modal input[type=time]:focus{border-color:var(--amber,#FFB800)!important;box-shadow:0 0 0 3px rgba(255,184,0,.28)!important}
-#rem-form-modal input[type=date]{border-radius:10px;padding:10px 14px;font-size:14px;width:100%}
+#rem-form-modal input[type=date]{background:rgba(255,255,255,.1)!important;color:#fff!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:10px;padding:10px 14px;font-size:14px;width:100%;color-scheme:dark;outline:none;-webkit-text-fill-color:#fff}#rem-form-modal input[type=date]:focus{border-color:var(--amber,#FFB800)!important;box-shadow:0 0 0 3px rgba(255,184,0,.28)!important}#rem-form-modal input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.85}
 #rem-form-modal select{border-radius:10px;padding:10px 14px;font-size:14px;width:100%}
 .rem-lbl{display:block;font-size:12px;font-weight:700;margin:12px 0 5px;opacity:.9}
 .rem-chip{padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;cursor:pointer;transition:all .15s}
@@ -4243,6 +4243,20 @@ function pnHSgo(i){
       desc: "Ekspresikan perasaanmu dengan kartu Status WA Mood berbasis emoji yang ringan, lalu simpan atau bagikan langsung ke WhatsApp!"
     }
   ];
+  const STEPS_EN = [
+    { icon: "🫧", badge: "Step 1 of 5 • Social Home", title: "Welcome to Pesaner!",
+      desc: "On Home you can share stories, post photos of fun moments, react with likes, and greet friends in a soft, lightweight 3D look." },
+    { icon: "💌", badge: "Step 2 of 5 • Chat & Stickers", title: "Instant Chat, Stickers & Maps",
+      desc: "Send quick messages, make cute stickers from your gallery, record voice notes or round video notes, or share a live map location right in the chat room." },
+    { icon: "🎙️", badge: "Step 3 of 5 • Daily Journal", title: "Vent by Voice & Print to PDF",
+      desc: "Too lazy to type? Just tap the microphone in the Journal tab to turn your voice into text automatically, pick your daily mood, then export it as an aesthetic PDF!" },
+    { icon: "🧁", badge: "Step 4 of 5 • Smart Wallet", title: "Track Your Money Effortlessly",
+      desc: "Keep an eye on income, expenses, and savings goals with cheerful donut charts and quick-add buttons that are easy for beginners." },
+    { icon: "🔥", badge: "Step 5 of 5 • WA Mood Status & Piner", title: "Create a WA Mood Status with Piner",
+      desc: "Express how you feel with a lightweight emoji-based WA Mood Status card, then save it or share it straight to WhatsApp!" }
+  ];
+  const isEn = () => { try { return typeof currentLang !== 'undefined' && currentLang === 'en'; } catch (e) { return false; } };
+  const steps = () => (isEn() ? STEPS_EN : STEPS);
 
   let currentStep = 0;
 
@@ -4307,17 +4321,22 @@ function pnHSgo(i){
     document.body.appendChild(overlay);
 
     const renderStep = () => {
-      const s = STEPS[currentStep];
+      const s = steps()[currentStep];
       document.getElementById("newbie-tour-icon").textContent = s.icon;
       document.getElementById("newbie-tour-badge").textContent = s.badge;
       document.getElementById("newbie-tour-title").textContent = s.title;
       document.getElementById("newbie-tour-desc").textContent = s.desc;
       document.getElementById("newbie-tour-next").textContent =
-        currentStep === STEPS.length - 1 ? "Mulai Jelajahi! 🚀" : "Lanjut ✨";
-      document.getElementById("newbie-tour-dots").innerHTML = STEPS.map(
+        currentStep === steps().length - 1 ? (isEn() ? "Start Exploring! 🚀" : "Mulai Jelajahi! 🚀") : (isEn() ? "Next ✨" : "Lanjut ✨");
+      document.getElementById("newbie-tour-skip").textContent = isEn() ? "Skip" : "Lewati";
+      overlay.__lg = isEn();
+      document.getElementById("newbie-tour-dots").innerHTML = steps().map(
         (_, i) => `<span class="${i === currentStep ? "on" : ""}"></span>`
       ).join("");
     };
+
+    // ganti bahasa saat panduan terbuka -> render ulang
+    setInterval(() => { if (overlay.classList.contains("open") && overlay.__lg !== isEn()) renderStep(); }, 400);
 
     const openTour = (idx = 0) => {
       currentStep = idx;
@@ -4337,7 +4356,7 @@ function pnHSgo(i){
     });
     document.getElementById("newbie-tour-skip").addEventListener("click", closeTour);
     document.getElementById("newbie-tour-next").addEventListener("click", () => {
-      if (currentStep < STEPS.length - 1) {
+      if (currentStep < steps().length - 1) {
         currentStep++;
         renderStep();
       } else {
