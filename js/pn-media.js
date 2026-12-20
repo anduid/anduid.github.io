@@ -210,6 +210,7 @@
     };
     w.__pnm = 1; window[fn] = w;
   }
+  window.pnmPrepare = prepare; // dipakai chat dalam panggilan
   wrap('uploadThenSendChatFile');
   wrap('uploadThenSendGroupFile');
 
