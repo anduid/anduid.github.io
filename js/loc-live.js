@@ -1,4 +1,4 @@
-/* Pesaner — Lokasi Langsung (gaya WhatsApp) v1
+/* Pesaner — Lokasi Langsung (gaya WhatsApp) v2 (peta interaktif lewat pn-peta.js bila tersedia)
  * Dimuat SETELAH loc-share-js. Menambah: pilihan durasi di modal Bagikan Lokasi, kartu peta yang bergerak,
  * banner "sedang berbagi", tombol Hentikan, dan (Android) layanan latar agar GPS tetap jalan saat app diminimalkan.
  *
@@ -91,15 +91,20 @@
   function mapsUrl(lat, lng) { return 'https://maps.google.com/?q=' + lat.toFixed(6) + ',' + lng.toFixed(6); }
 
   window.locCardHtml = function (loc) {
-    if (!loc || !loc.live) return origCard ? origCard(loc) : '';
+    if (!loc) return '';
+    if (!loc.live) return window.pnMap ? window.pnMap.staticCard(loc) : (origCard ? origCard(loc) : '');
     var L = loc.live, p = pos[L.sid], lat = p ? p.lat : loc.lat, lng = p ? p.lng : loc.lng;
     seen[L.sid] = true;
     var mine = sessions.some(function (s) { return s.sid === L.sid; });
+    var mapBlock = window.pnMap
+      ? window.pnMap.mapHtml({ key: 'l:' + L.sid, kind: 'live', sid: L.sid, lat: lat, lng: lng })
+      : '<a class="lv-link" href="' + mapsUrl(lat, lng) + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">' +
+        '<div class="loc-map"><div class="loc-tiles">' + tilesHtml(lat, lng) + '</div><span class="lv-pin"><i></i></span><span class="loc-attr">© OpenStreetMap</span></div></a>';
     var h = '<div class="loc-card live" data-live="' + esc(L.sid) + '" data-exp="' + L.exp + '" data-mine="' + (mine ? 1 : 0) + '" data-pos="' + lat + ',' + lng + '">' +
-      '<a class="lv-link" href="' + mapsUrl(lat, lng) + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">' +
-      '<div class="loc-map"><div class="loc-tiles">' + tilesHtml(lat, lng) + '</div><span class="lv-pin"><i></i></span><span class="loc-attr">© OpenStreetMap</span></div></a>' +
+      mapBlock +
       '<div class="loc-info"><div class="loc-title"><span class="lv-badge">LANGSUNG</span>Lokasi Langsung</div>' +
       '<div class="loc-coord lv-status">Menunggu pembaruan…</div>' +
+      (window.pnMap ? '<div class="loc-open" style="font-size:10px;font-weight:700;color:#0077CC;margin-top:3px">Geser &amp; cubit untuk zoom · ketuk 2x buka Google Maps</div>' : '') +
       '<button type="button" class="lv-stop" onclick="event.stopPropagation();pnLiveStop(\'' + esc(L.sid) + '\')">Hentikan berbagi</button></div></div>';
     setTimeout(function () { try { tick(true); } catch (e) {} }, 30);
     return h;
@@ -111,8 +116,11 @@
     var isEnded = !!ended[sid] || now >= exp || !!(p && p.stop);
     if (p && el.getAttribute('data-pos') !== p.lat + ',' + p.lng) {
       el.setAttribute('data-pos', p.lat + ',' + p.lng);
-      var t = el.querySelector('.loc-tiles'); if (t) t.innerHTML = tilesHtml(p.lat, p.lng);
-      var a = el.querySelector('.lv-link'); if (a) a.setAttribute('href', mapsUrl(p.lat, p.lng));
+      if (window.pnMap) window.pnMap.setLive(sid, p.lat, p.lng);
+      else {
+        var t = el.querySelector('.loc-tiles'); if (t) t.innerHTML = tilesHtml(p.lat, p.lng);
+        var a = el.querySelector('.lv-link'); if (a) a.setAttribute('href', mapsUrl(p.lat, p.lng));
+      }
     }
     var age = p && p.ts ? now - p.ts : null, st = el.querySelector('.lv-status'), bd = el.querySelector('.lv-badge'), txt;
     if (isEnded) txt = 'Berbagi lokasi berakhir';
@@ -373,7 +381,8 @@
     '.lv-badge{font-size:9px;font-weight:800;letter-spacing:.04em;color:#fff;background:#EF4444;border-radius:4px;padding:1px 5px;margin-right:5px}' +
     '.loc-card.live.ended .lv-badge{background:#6B7280}.loc-card.live.stale .lv-badge{background:#F59E0B}' +
     '.loc-card.live.ended .lv-pin i,.loc-card.live.stale .lv-pin i{background:#6B7280}' +
-    '.loc-card.live.ended .lv-pin i::after{display:none}.loc-card.live.ended .loc-map{filter:grayscale(1)}' +
+    '.loc-card.live.ended .lv-pin i::after{display:none}.loc-card.live.ended .loc-map,.loc-card.live.ended .pnm{filter:grayscale(1)}' +
+    '.loc-card.live.ended .pnm-mk.live i{background:#6B7280}.loc-card.live.ended .pnm-mk.live i::after{display:none}.loc-card.live.stale .pnm-mk.live i{background:#6B7280}' +
     '.lv-status{font-family:inherit!important}' +
     '.lv-stop{display:none;margin-top:6px;width:100%;border:0;border-radius:8px;padding:6px 8px;font-size:11px;font-weight:800;color:#B91C1C;background:#FEE2E2;cursor:pointer}' +
     '.loc-card.live[data-mine="1"]:not(.ended) .lv-stop{display:block}' +
