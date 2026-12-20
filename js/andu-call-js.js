@@ -574,6 +574,7 @@ function showNotice(text, isErr) {
 
   function triggerIncomingRing(from, isVid, callId, callerName, sentAt) {
     if (callState !== 'idle') return;
+    if (window.pnKontakBlocked && window.pnKontakBlocked(from)) return;   // hanya kontak (saling follow) yang boleh menelepon
     if (window.AnduCalls.isDead(callId, String(from || '').replace(/^@/, ''), sentAt)) return;
     callState = 'ringing_in';
     callWithVideo = !!isVid;
