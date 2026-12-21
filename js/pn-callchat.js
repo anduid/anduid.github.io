@@ -45,6 +45,19 @@
     '#pncCtlChat .cbtn .dot{display:none;position:absolute;top:7px;right:7px;width:10px;height:10px;border-radius:50%;background:#FF5E9C;border:2px solid #14202a}',
     '#pncCtlChat.unread .cbtn .dot{display:block}',
 
+    /* --- tombol kunci layar + video kecil bisa digeser --- */
+    '#andu-call-root #pncLock{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:52px;z-index:6;width:34px;height:34px;border-radius:50%;border:0;padding:0;display:none;place-items:center;color:#fff;background:rgba(0,0,0,.42);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer}',
+    '#andu-call-root .call-screen.pnc-video #pncLock{display:grid}',
+    '#pncLock svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}',
+    '#andu-call-root .call-screen.ended #pncLock{display:none!important}',
+    '#andu-call-root #videoStage:not(.pnc-swap) #localVideo,#andu-call-root #videoStage.pnc-swap #remoteVideo{touch-action:none!important;-webkit-user-select:none;user-select:none}',
+    '#andu-call-root #pncLockOv{position:absolute;inset:0;z-index:90;display:none;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding-bottom:calc(34px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.001);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
+    '#andu-call-root #pncLockOv.show{display:flex}',
+    '#andu-call-root #pncLockOv .pl-top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font-size:12px;font-weight:700;white-space:nowrap}',
+    '#andu-call-root #pncLockOv .pl-hint{color:rgba(255,255,255,.8);font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,.6)}',
+    '#andu-call-root #pncUnlock{position:relative;overflow:hidden;padding:14px 26px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(20,28,34,.7);color:#fff;font-weight:700;font-size:14px}',
+    '#andu-call-root #pncUnlock::after{content:"";position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.28)}',
+    '#andu-call-root #pncUnlock.holding::after{width:100%;transition:width 1.2s linear}',
     /* --- panel chat --- */
     '#pnc-chat{position:fixed;left:0;right:0;bottom:0;z-index:99000;margin:0 auto;max-width:520px;height:50vh;height:50dvh;max-height:calc(100vh - 120px);max-height:calc(100dvh - 120px);display:none;flex-direction:column;border-radius:24px 24px 0 0;background:rgba(28,20,56,.93);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.13);border-bottom:0;box-shadow:0 -10px 34px rgba(0,0,0,.45);color:#FFF7FD;padding-bottom:env(safe-area-inset-bottom,0px)}',
     '#pnc-chat.on{display:flex;animation:pncUp .22s ease-out}@keyframes pncUp{from{transform:translateY(30px);opacity:0}}',
@@ -64,6 +77,8 @@
     '.pnc-in:focus{border-color:var(--c-pink,#FF5E9C);box-shadow:0 0 0 3px rgba(255,94,156,.22)}'
   ].join('\n');
   document.head.appendChild(css);
+
+  const L = (id, en) => { try { return (typeof currentLang !== 'undefined' && currentLang === 'en') ? en : id; } catch (e) { return id; } };
 
   /* ============================ STATE ============================ */
   let peer = '', open = false, seen = null, busy = false, last = '', stkArmed = false;
@@ -277,19 +292,89 @@
       '<svg class="on" viewBox="0 0 24 24"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
     hb.onclick = () => toggleControls();
     c.appendChild(hb);
+    // tombol kunci layar (di samping tombol sembunyikan)
+    const lk = document.createElement('button'); lk.type = 'button'; lk.id = 'pncLock';
+    lk.innerHTML = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+    lk.onclick = () => setLock(true);
+    c.appendChild(lk);
+    const ov = document.createElement('div'); ov.id = 'pncLockOv'; ov.setAttribute('oncontextmenu', 'return false');
+    ov.innerHTML = '<div class="pl-top"></div><div class="pl-hint"></div><button type="button" id="pncUnlock"></button>';
+    c.appendChild(ov);
+    (function () {
+      const b = ov.querySelector('#pncUnlock'); let tm = null;
+      const stop = () => { clearTimeout(tm); tm = null; b.classList.remove('holding'); };
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); stop(); b.classList.add('holding'); tm = setTimeout(() => { stop(); setLock(false); }, 1200); });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => b.addEventListener(n, stop));
+    })();
+    lockText();
     // ketuk video kecil -> tukar; ketuk video utama saat tombol tersembunyi -> tampilkan lagi
     c.addEventListener('click', (e) => {
+      if (Date.now() < suppressUntil) return;   // klik setelah menggeser video kecil
       const t = e.target, stage = $('videoStage'); if (!stage) return;
       const swapped = stage.classList.contains('pnc-swap');
       const pip = swapped ? 'remoteVideo' : 'localVideo', main = swapped ? 'localVideo' : 'remoteVideo';
-      if (t.id === pip) { stage.classList.toggle('pnc-swap'); return; }
+      if (t.id === pip) { stage.classList.toggle('pnc-swap'); applyPip(); return; }
       if (t.id === main && c.classList.contains('pnc-hide')) toggleControls(false);
     });
+    // video kecil: tahan lalu geser ke mana saja (atas/bawah/kiri/kanan)
+    c.addEventListener('pointerdown', (e) => {
+      const p = pipEls(); if (!p || !p.pip || e.target !== p.pip || c.classList.contains('pnc-locked')) return;
+      const op = p.pip.offsetParent; if (!op) return;
+      const r = p.pip.getBoundingClientRect();
+      drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top, moved: false, el: p.pip, op };
+    }, true);
+    c.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.moved) {
+        if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 8) return;
+        drag.moved = true; try { drag.el.setPointerCapture(e.pointerId); } catch (x) {}
+      }
+      const b = drag.op.getBoundingClientRect(), w = drag.el.offsetWidth, h = drag.el.offsetHeight;
+      const mx = Math.max(1, b.width - w), my = Math.max(1, b.height - h);
+      const l = Math.min(mx, Math.max(0, e.clientX - b.left - drag.ox)), t = Math.min(my, Math.max(0, e.clientY - b.top - drag.oy));
+      pipPos = { fx: l / mx, fy: t / my }; applyPip(); e.preventDefault();
+    }, true);
+    const endDrag = (e) => { if (!drag || e.pointerId !== drag.id) return; if (drag.moved) suppressUntil = Date.now() + 350; drag = null; };
+    c.addEventListener('pointerup', endDrag, true); c.addEventListener('pointercancel', endDrag, true);
+    window.addEventListener('resize', applyPip);
     // tandai mode video pada kartu panggilan
     const st = $('videoStage');
     const sync = () => { c.classList.toggle('pnc-video', !!(st && st.classList.contains('show'))); };
     if (st) { new MutationObserver(sync).observe(st, { attributes: true, attributeFilter: ['class'] }); sync(); }
     return true;
+  }
+  /* ---- kunci layar ---- */
+  function lockText() {
+    const ov = $('pncLockOv'); if (!ov) return;
+    ov.querySelector('.pl-top').textContent = L('🔒 Layar terkunci', '🔒 Screen locked');
+    ov.querySelector('.pl-hint').textContent = L('Layar tidak bisa disentuh', 'Touch is disabled');
+    $('pncUnlock').textContent = L('Tahan untuk membuka kunci', 'Hold to unlock');
+    const lk = $('pncLock'); if (lk) { lk.setAttribute('aria-label', L('Kunci layar', 'Lock screen')); lk.title = L('Kunci layar', 'Lock screen'); }
+  }
+  function setLock(on) {
+    const c = card(), ov = $('pncLockOv'); if (!c || !ov) return;
+    if (on) { lockText(); try { setOpen(false); } catch (e) {} }
+    ov.classList.toggle('show', !!on); c.classList.toggle('pnc-locked', !!on);
+    try { if (window.AndroidBridge && AndroidBridge.callLock) AndroidBridge.callLock(!!on); } catch (e) {}
+  }
+  /* ---- video kecil yang bisa digeser ---- */
+  let pipPos = null, drag = null, suppressUntil = 0;
+  function pipEls() {
+    const st = $('videoStage'); if (!st) return null;
+    const sw = st.classList.contains('pnc-swap');
+    return { st, pip: $(sw ? 'remoteVideo' : 'localVideo'), main: $(sw ? 'localVideo' : 'remoteVideo') };
+  }
+  function applyPip() {
+    const p = pipEls(); if (!p) return;
+    const P = ['left', 'top', 'right', 'bottom', 'z-index'];
+    if (p.main) P.forEach((k) => p.main.style.removeProperty(k));
+    if (!p.pip) return;
+    if (!pipPos) { P.forEach((k) => p.pip.style.removeProperty(k)); return; }
+    const op = p.pip.offsetParent; if (!op) return;
+    const mx = Math.max(0, op.clientWidth - p.pip.offsetWidth), my = Math.max(0, op.clientHeight - p.pip.offsetHeight);
+    const set = (k, v) => p.pip.style.setProperty(k, v, 'important');
+    set('left', Math.round(pipPos.fx * mx) + 'px'); set('top', Math.round(pipPos.fy * my) + 'px');
+    set('right', 'auto'); set('bottom', 'auto'); set('z-index', '5');
   }
   function toggleControls(force) {
     const c = card(); if (!c) return;
@@ -300,6 +385,8 @@
   function resetCallUi() {
     const c = card(); if (c) c.classList.remove('pnc-hide', 'pnc-chat');
     const st = $('videoStage'); if (st) st.classList.remove('pnc-swap');
+    setLock(false); pipPos = null; drag = null; applyPip();
+    ['localVideo', 'remoteVideo'].forEach((id) => { const v = $(id); if (v) ['left', 'top', 'right', 'bottom', 'z-index'].forEach((k) => v.style.removeProperty(k)); });
   }
 
   /* ============================ SIKLUS PANGGILAN ============================ */
