@@ -5,7 +5,44 @@
  * - Menyimpan token sesi di IndexedDB SW agar aksi Tolak telepon background tetap terautentikasi di code.gs
  * - Panggilan API Apps Script, Firebase RTDB, dan semua non-GET TIDAK pernah di-cache. */
 
-const VERSION = 'pesaner-v27-i18n';
+const VERSION = 'pesaner-v28-i18n';
+
+// ---- Notifikasi mengikuti bahasa yang dipilih di aplikasi (ID/EN) ----
+const SW_TR = [
+  ['Tes Notifikasi Pesaner', 'Pesaner Notification Test'], ['Tes Lokal Pesaner', 'Pesaner Local Test'],
+  ['Tes notifikasi telepon berhasil', 'Phone notification test succeeded'],
+  ['Service Worker aktif. Perangkat ini siap menerima notifikasi chat & telepon.', 'Service Worker is active. This device is ready to receive chat & call notifications.'],
+  ['Perangkat ini siap menerima telepon Pesaner.', 'This device is ready to receive Pesaner calls.'],
+  ['Notifikasi perangkat aktif. Menguji jalur push FCM server', 'Device notification is active. Testing the FCM server push path'],
+  ['Panggilan tak terjawab', 'Missed call'], ['Telepon Pesaner', 'Pesaner Call']
+];
+function swTr(t) {
+  if (typeof t !== 'string') return t;
+  for (const p of SW_TR) { if (t === p[0]) return p[1]; if (t.startsWith(p[0])) return p[1] + t.slice(p[0].length); }
+  return t;
+}
+async function swLang() {
+  try {
+    const cl = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of cl) {
+      const r = await new Promise((res) => {
+        const ch = new MessageChannel(); const t = setTimeout(() => res(null), 500);
+        ch.port1.onmessage = (e) => { clearTimeout(t); res(e.data); };
+        c.postMessage({ type: 'pn-get-lang' }, [ch.port2]);
+      });
+      if (r === 'en' || r === 'id') return r;
+    }
+  } catch (e) {}
+  return 'id';
+}
+const _pnShow = ServiceWorkerRegistration.prototype.showNotification;
+ServiceWorkerRegistration.prototype.showNotification = async function (title, opts) {
+  if ((await swLang()) === 'en') {
+    title = swTr(title);
+    if (opts && opts.body) opts = Object.assign({}, opts, { body: swTr(opts.body) });
+  }
+  return _pnShow.call(this, title, opts);
+};
 const PESANER_API = 'https://script.google.com/macros/s/AKfycbyohmBDHfhqdb7Vc8GXp49q0MXzL8eI0LJSZ9eogoRQmHCqGU95bAEBxpPSUx9MhY02/exec';
 
 const IS_SUBDOMAIN = self.location.hostname.indexOf('pesaner.') === 0;
@@ -36,7 +73,7 @@ const CORE = [
   '/js/pn-realtime.js?v=6',
   '/js/pn-p2p.js?v=1',
   '/js/pn-media.js?v=2',
-  '/js/pn-i18n.js?v=2',
+  '/js/pn-i18n.js?v=3',
   '/js/pwa-js.js?v=6',
   '/js/stk-lib-script.js?v=6',
   '/js/wa-upgrade-js.js?v=6'
