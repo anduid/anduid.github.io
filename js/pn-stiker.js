@@ -66,6 +66,7 @@
   }
   // return 'ok' | 'dup'
   async function saveBlob(blob, from) {
+    if (window.pnWas && await pnWas.isZip(blob)) blob = await pnWas.convert(blob);   // stiker animasi WhatsApp
     var type = (await sniffBlob(blob)) || blob.type;
     if (!/^image\//.test(type || '')) throw new Error('bukan gambar');
     if (!hashes) hashes = await loadHashes();
@@ -173,7 +174,7 @@
     try {
       var bin = atob(b64), arr = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-      var mime = sniffBytes(arr);
+      var mime = sniffBytes(arr) || (arr[0] === 0x50 && arr[1] === 0x4B ? 'application/zip' : '');
       if (!mime) { impState.bad++; return; }
       var r = await saveBlob(new Blob([arr], { type: mime }), 'import');
       if (r === 'dup') impState.dup++; else impState.ok++;

@@ -26,8 +26,8 @@
   var L = function (id, en) { return lang() === 'en' ? en : id; };
   function toast(m, t) { try { showToast(m, t || 'success'); } catch (e) {} }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function T(id, en) { return '<span data-en="' + esc(en) + '">' + esc(id) + '</span>'; }
-  function A(attr, id, en) { return attr + '="' + esc(id) + '" data-en-' + attr + '="' + esc(en) + '"'; }
+  function T(id, en) { return '<span data-id="' + esc(id) + '" data-en="' + esc(en) + '">' + esc(id) + '</span>'; }
+  function A(attr, id, en) { return attr + '="' + esc(id) + '" data-id-' + attr + '="' + esc(id) + '" data-en-' + attr + '="' + esc(en) + '"'; }
   function icon(n) { return '<span class="material-symbols-outlined">' + n + '</span>'; }
 
   /* ========================================================================
@@ -228,7 +228,7 @@
           '<div class="sl-drop-btns"><button type="button" class="sl-btn pri" id="sl-pick">' + icon('upload') + T('Upload Foto', 'Upload Photo') + '</button>' +
           '<button type="button" class="sl-btn" id="sl-cam">' + icon('photo_camera') + T('Kamera', 'Camera') + '</button></div>' +
         '</div>' +
-        '<input type="file" id="sl-file" accept="image/*" multiple class="hidden" style="display:none"/>' +
+        '<input type="file" id="sl-file" multiple class="hidden" style="display:none"/>' +
         '<input type="file" id="sl-cam-file" accept="image/*" capture="environment" class="hidden" style="display:none"/>' +
         '<div class="sl-prog" id="sl-prog"><div class="sl-prog-h"><span id="sl-prog-l"></span><span id="sl-prog-p">0%</span></div><div class="sl-prog-t"><div class="sl-prog-f" id="sl-prog-f"></div></div></div>' +
         '<div class="sl-bar"><div class="sl-seg" id="sl-bgs">' +
@@ -329,22 +329,32 @@
   }
 
   /* ---------- terjemahan ID/EN di tempat ---------- */
-  function applyLang() {
-    var lg = lang(); if (!S.built || S.builtLang === lg) return;
-    S.builtLang = lg;
-    Array.prototype.forEach.call(el.root.querySelectorAll('[data-en]'), function (n) {
+  function translateIn(box, lg) {
+    Array.prototype.forEach.call(box.querySelectorAll('[data-en]'), function (n) {
       if (n.dataset.id == null) n.dataset.id = n.textContent;
       n.textContent = lg === 'en' ? n.dataset.en : n.dataset.id;
     });
     ['placeholder', 'title', 'aria-label'].forEach(function (a) {
-      Array.prototype.forEach.call(el.root.querySelectorAll('[data-en-' + a + ']'), function (n) {
+      Array.prototype.forEach.call(box.querySelectorAll('[data-en-' + a + ']'), function (n) {
         if (!n.hasAttribute('data-id-' + a)) n.setAttribute('data-id-' + a, n.getAttribute(a) || '');
         n.setAttribute(a, lg === 'en' ? n.getAttribute('data-en-' + a) : n.getAttribute('data-id-' + a));
       });
     });
+  }
+  function applyLang() {
+    var lg = lang();
+    // menu & tombol di luar Studio ikut diperbarui, walau Studio belum pernah dibuka
+    ['nav-stiker-side', 'mnav-stiker'].forEach(function (id) { var n = $(id); if (n) translateIn(n, lg); });
+    var mb = $('sl-chat-btn');
+    if (mb) { mb.textContent = '✨ ' + L('Buat', 'Create'); mb.title = L('Buat stiker dari foto (Studio Stiker)', 'Make a sticker from a photo (Sticker Studio)'); }
+    var ce = $('sl-conf-edit'); if (ce) ce.textContent = '🎨 ' + L('Edit di Studio', 'Edit in Studio');
+    if (!S.built || S.builtLang === lg) return;
+    S.builtLang = lg;
+    // dialog stiker & konfirmasi menempel di <body>, bukan di dalam tab
+    [el.root, el.sheet, el.confirm].forEach(function (box) { translateIn(box, lg); });
     setEngineText();
-    var mb = $('sl-chat-btn'); if (mb) mb.textContent = '✨ ' + L('Buat', 'Create');
     updateCtxUI();
+    refreshGallery();
   }
 
   /* ========================================================================
@@ -789,6 +799,16 @@
      INPUT FILE
      ======================================================================== */
   async function handleFiles(list) {
+    // stiker WhatsApp (.was) langsung masuk koleksi, tanpa potong AI
+    var rest = [];
+    for (var z = 0; z < (list || []).length; z++) {
+      var item = list[z];
+      if (!(window.pnWas && await pnWas.isZip(item))) { rest.push(item); continue; }
+      try { var r = await saveToCollection('stiker_wa', await pnWas.convert(item)); toast(r === 'dup' ? L('Stiker ini sudah ada di Koleksiku', 'This sticker is already in My Collection') : L('Stiker WhatsApp tersimpan di Koleksiku!', 'WhatsApp sticker saved to My Collection!')); }
+      catch (e) { console.error(e); toast(L('Stiker WhatsApp tidak bisa dibaca', 'Could not read the WhatsApp sticker'), 'error'); }
+    }
+    if ((list || []).length && !rest.length) return;
+    list = rest;
     var files = Array.prototype.slice.call(list || []).filter(function (f) { return /^image\//.test(f.type) || (!f.type && /\.(png|jpe?g|gif|webp|heic)$/i.test(f.name || '')); });
     if (!files.length) { toast(L('Pilih file gambar (JPG, PNG, WebP)', 'Choose image files (JPG, PNG, WebP)'), 'error'); return; }
     if (S.busy) { toast(L('Sedang memproses, tunggu sebentar…', 'Still processing, please wait…'), 'info'); return; }
@@ -1032,6 +1052,10 @@
     if (studioVisible()) { el.root.classList.add('hidden'); setNavOn(false); }
     return _switch.apply(this, arguments);
   };
+
+  // toggle ID/EN: langsung terapkan, tanpa harus pindah menu
+  var _setLang = window.setLang;
+  if (typeof _setLang === 'function') window.setLang = function () { var r = _setLang.apply(this, arguments); applyLang(); return r; };
 
   /* ========================================================================
      TOMBOL DI PANEL STIKER CHAT & DIALOG TEMPEL/SERET

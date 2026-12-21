@@ -51,6 +51,8 @@
   async function compressImage(file, isSticker) {
     var mime = (file.type || '').toLowerCase();
     if (!/^image\//.test(mime) || /gif|svg/.test(mime)) return null; // GIF animasi & SVG dibiarkan
+    var head = new TextDecoder('latin1').decode(await file.slice(0, 4096).arrayBuffer());
+    if (head.indexOf('acTL') > 0 || head.indexOf('ANIM') > 0) return null; // APNG & WebP animasi dibiarkan
     var bmp = await loadBitmap(file);
     var w = bmp.width, h = bmp.height;
     var max = isSticker ? CFG.stkMax : CFG.imgMax;

@@ -3551,7 +3551,11 @@ async function renderStickerGrid() {
 
 async function stickerFilesPicked(ev) {
 
-  const files = Array.from(ev.target.files || []).filter(f => /^image\//.test(f.type));
+  const files = [];
+  for (const f of Array.from(ev.target.files || [])) {
+    if (window.pnWas && await pnWas.isZip(f)) { try { files.push(new File([await pnWas.convert(f)], 'stiker_wa.png', { type: 'image/png' })); } catch (e) { console.error(e); showToast('Stiker WhatsApp tidak bisa dibaca', 'error'); } }
+    else if (/^image\//.test(f.type)) files.push(f);
+  }
 
   ev.target.value = '';
 
@@ -5591,6 +5595,23 @@ function drawLines(ctx, lines, x, y, lineH) {
   });
 }
 
+// Watermark maskot Piner di samping nama pengguna
+let pinerMarkImg = null;
+function drawPinerMark(ctx, x, y, size) {
+  if (!pinerMarkImg) {
+    pinerMarkImg = new Image();
+    pinerMarkImg.onload = () => renderWaCanvas();   // gambar ulang setelah logo termuat
+    pinerMarkImg.src = window.PINER_LOGO;
+  }
+  if (!pinerMarkImg.complete || !pinerMarkImg.naturalWidth) return;
+  const k = size / Math.max(pinerMarkImg.naturalWidth, pinerMarkImg.naturalHeight);
+  const w = pinerMarkImg.naturalWidth * k, h = pinerMarkImg.naturalHeight * k;
+  ctx.save();
+  ctx.globalAlpha = 0.9;
+  ctx.drawImage(pinerMarkImg, x + (size - w) / 2, y + (size - h) / 2, w, h);
+  ctx.restore();
+}
+
 function renderWaCanvas() {
   if (!waSelectedMood) return;
   const canvas = document.getElementById('wa-canvas');
@@ -5736,6 +5757,7 @@ function renderWaCanvas() {
   ctx.shadowOffsetY = 1;
   ctx.textAlign = 'right';
   ctx.fillText(username, W - 16, H - 14);
+  drawPinerMark(ctx, W - 16 - ctx.measureText(username).width - 42, H - 40, 36);
   ctx.restore();
 
   // Tanggal post watermark pojok kiri bawah (opsional)
