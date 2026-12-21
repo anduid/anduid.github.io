@@ -5,7 +5,7 @@
  * - Menyimpan token sesi di IndexedDB SW agar aksi Tolak telepon background tetap terautentikasi di code.gs
  * - Panggilan API Apps Script, Firebase RTDB, dan semua non-GET TIDAK pernah di-cache. */
 
-const VERSION = 'pesaner-v30-i18n';
+const VERSION = 'pesaner-v31-stikerlab';
 
 // ---- Notifikasi mengikuti bahasa yang dipilih di aplikasi (ID/EN) ----
 const SW_TR = [
@@ -72,6 +72,8 @@ const CORE = [
   '/js/pn-notif-upgrade.js?v=6',
   '/js/pn-realtime.js?v=6',
   '/js/pn-p2p.js?v=1',
+  '/js/pn-stiker.js?v=1',
+  '/js/pn-stikerlab.js?v=1',
   '/js/pn-media.js?v=2',
   '/js/pn-i18n.js?v=5',
   '/js/pwa-js.js?v=6',
