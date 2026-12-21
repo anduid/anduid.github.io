@@ -5,7 +5,7 @@
  * - Menyimpan token sesi di IndexedDB SW agar aksi Tolak telepon background tetap terautentikasi di code.gs
  * - Panggilan API Apps Script, Firebase RTDB, dan semua non-GET TIDAK pernah di-cache. */
 
-const VERSION = 'pesaner-v37-gambar';
+const VERSION = 'pesaner-v42-chat-p2p';
 
 // ---- Notifikasi mengikuti bahasa yang dipilih di aplikasi (ID/EN) ----
 const SW_TR = [
@@ -66,12 +66,12 @@ const CORE = [
   '/js/loc-share-js.js?v=6',
   '/js/pn-peta.js?v=1',
   '/js/loc-live.js?v=2',
-  '/js/pesaner-app.js?v=wm1',
+  '/js/pesaner-app.js?v=wm4',
   '/js/pesaner-ux-script.js?v=6',
   '/js/pn-js.js?v=6',
   '/js/pn-notif-upgrade.js?v=6',
   '/js/pn-realtime.js?v=6',
-  '/js/pn-p2p.js?v=1',
+  '/js/pn-p2p.js?v=3',
   '/js/pn-stiker.js?v=2',
   '/js/pn-was.js?v=1',
   '/js/pn-bagikan.js?v=1',
@@ -79,6 +79,9 @@ const CORE = [
   '/js/lottie_canvas.min.js',
   '/js/pn-stikerlab.js?v=3',
   '/js/pn-media.js?v=3',
+  '/js/pn-stiker-gerak.js?v=1',
+  '/js/pn-telepon-profil.js?v=1',
+  '/js/pn-stiker-online.js?v=1',
   '/js/pn-i18n.js?v=5',
   '/js/pwa-js.js?v=6',
   '/js/stk-lib-script.js?v=6',

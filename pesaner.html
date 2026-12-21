@@ -3561,7 +3561,7 @@ document.addEventListener('DOMContentLoaded',()=>{ const a=document.getElementBy
   });
 })();
 </script>
-<script charset="utf-8" src="/js/pesaner-app.js?v=wm1"></script>
+<script charset="utf-8" src="/js/pesaner-app.js?v=wm4"></script>
 <!-- ===================== PENGINGAT CHAT (IndexedDB: PesanerRemindersDB) ===================== -->
 <style id="rem-css">
 #rem-form-modal input[type=time]{background:rgba(255,255,255,.1)!important;color:#fff!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:10px;padding:10px 14px;font-size:14px;width:100%;color-scheme:dark;outline:none}
@@ -4557,7 +4557,7 @@ document.addEventListener('click',function(e){
 <script id="wa-upgrade-js" charset="utf-8" src="/js/wa-upgrade-js.js?v=6"></script>
 <script charset="utf-8" src="/js/pn-kontak.js?v=2"></script>
 <script id="pn-realtime" charset="utf-8" src="/js/pn-realtime.js?v=6"></script>
-<script id="pn-p2p" charset="utf-8" src="/js/pn-p2p.js?v=1"></script>
+<script id="pn-p2p" charset="utf-8" src="/js/pn-p2p.js?v=3"></script>
 
 <style id="wa-extra-css">
 #cute-helper-dock,#andu-topbar{display:none!important}
@@ -4825,6 +4825,12 @@ html:not(.cute-dark) #tab-telepon{--tp-surf:rgba(255,255,255,.85);--tp-surf2:rgb
 <script src="/js/pn-stiker.js?v=2" charset="utf-8"></script>
 <script src="/js/pn-stikerlab.js?v=3" charset="utf-8"></script>
 <script src="/js/pn-media.js?v=3" charset="utf-8"></script>
+<style>body:not(.pn-masuk) #wa-fab-chat{display:none!important}</style>
+<script>/* tombol pengingat / grup / chat baru hanya tampil setelah login */
+(function(){function f(){var u=false;try{u=!!currentUser}catch(e){}document.body.classList.toggle('pn-masuk',u)}f();setInterval(f,300)})();</script>
+<script src="/js/pn-stiker-online.js?v=1" charset="utf-8"></script>
+<script src="/js/pn-telepon-profil.js?v=1" charset="utf-8"></script>
+<script src="/js/pn-stiker-gerak.js?v=1" charset="utf-8"></script>
 <script src="/js/pn-i18n.js?v=5" charset="utf-8"></script>
 <script src="/js/pn-gambar.js?v=1" charset="utf-8"></script>
 <script src="/js/pn-bagikan.js?v=1" charset="utf-8"></script>

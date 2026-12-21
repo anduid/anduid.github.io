@@ -1385,7 +1385,7 @@ async function loadJournal() {
   document.getElementById('btn-load-more-journal').classList.add('hidden');
 
   if (cached && cached.data && cached.data.entries && cached.data.entries.length) {
-    journalEntries = cached.data.entries;
+    journalEntries = cached.data.entries.filter(e => !String(e.content || '').startsWith('#pnstiker ')); // catatan stiker tidak ditampilkan
     journalOffset = journalEntries.length;
     journalHasMore = !!cached.data.hasMore;
     renderJournalList();
@@ -1460,6 +1460,7 @@ function jrFilteredEntries() {
   const days = jrFilter.period === 'all' ? 0 : parseInt(jrFilter.period, 10);
   const since = days ? Date.now() - days * 86400000 : 0;
   return journalEntries.filter(e => {
+    if (!(!String(e.content || '').startsWith('#pnstiker '))) return false;
     if (jrFilter.mood && e.mood !== jrFilter.mood) return false;
     if (q && !(String(e.content || '').toLowerCase().includes(q))) return false;
     if (jrFilter.tag && !jrTags(e.content).some(x => x.toLowerCase() === jrFilter.tag.toLowerCase())) return false;
@@ -2558,6 +2559,7 @@ async function pollNewChatMessages() {
 
 function chatStatusHtml(m) {
   if (m.status === 'pending') {
+    if (m.p2pAck) return `<span>✓</span>`; // sudah sampai lewat P2P, arsip server menyusul
     return `<span class="material-symbols-outlined" style="font-size:13px;">schedule</span>`;
   }
   if (m.status === 'failed') {
@@ -3177,8 +3179,11 @@ async function sendChatMessage() {
   input.value = '';
   autoGrowTextarea(input); updateChatInputMode();
   const tempId = 'temp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+  const clientId = window.__pnRetryCid || crypto.randomUUID();
+  window.__pnRetryCid = '';
   const tempMsg = {
     id: tempId,
+    clientId,
     fromUsername: currentUser.username,
     toUsername: activeChatUsername,
     content,
@@ -3189,10 +3194,10 @@ async function sendChatMessage() {
   chatMessages.push(tempMsg);
   renderChatMessages();
   scrollChatToBottom();
-  if (window.__pnP2P) window.__pnP2P.send(activeChatUsername, content, chatMessages);
+  if (window.__pnP2P) window.__pnP2P.send(activeChatUsername, tempMsg);
 
   try {
-    const res = await apiCall('sendMessage', { fromUsername: currentUser.username, toUsername: activeChatUsername, content });
+    const res = await apiCall('sendMessage', { fromUsername: currentUser.username, toUsername: tempMsg.toUsername, content, clientId });
     if (res.success) {
       tempMsg.id = res.messageId;
       tempMsg.createdAt = res.createdAt;
@@ -3218,6 +3223,7 @@ function retryFailedMessage(tempId) {
   if ((msg.type || 'text') === 'text') {
     document.getElementById('chat-input').value = msg.content;
     autoGrowTextarea(document.getElementById('chat-input')); updateChatInputMode();
+    window.__pnRetryCid = msg.clientId || '';
     sendChatMessage();
   } else {
     showToast('Pesan gagal ini perlu dikirim ulang manual (pilih file lagi)', 'error');
@@ -3446,6 +3452,8 @@ async function stickerDel(id) {
 async function stickerNormalize(file) {
 
   if (/gif|webp/i.test(file.type) || file.size < 150 * 1024) return file;
+  // APNG bergerak jangan digambar ulang di canvas (hanya frame pertama yang tersisa)
+  if (new TextDecoder('latin1').decode(await file.slice(0, 4096).arrayBuffer()).indexOf('acTL') > 0) return file;
 
   try {
 
@@ -3597,7 +3605,10 @@ async function stickerSendFile(file, kind) {
 
   const ext = ((file.type || '').split('/')[1] || 'png').replace('jpeg', 'jpg').replace(/[^a-z0-9]/gi, '');
 
-  const name = 'sticker_' + Date.now() + '.' + ext;
+  // "s" = diam, "a" = bergerak (dipakai pn-stiker-gerak.js)
+  const head = new TextDecoder('latin1').decode(await file.slice(0, 4096).arrayBuffer());
+  const moving = /gif/i.test(file.type) || head.indexOf('acTL') > 0 || head.indexOf('ANIM') > 0;
+  const name = 'sticker_' + (moving ? 'a_' : 's_') + Date.now() + '.' + ext;
 
   const f = new File([file], name, { type: file.type || 'image/png' });
 
