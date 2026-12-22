@@ -1,0 +1,64 @@
+<!doctype html><html lang="id"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Console SSO Pesaner</title>
+<link href="/pesaner-vendor/fonts.css" rel="stylesheet">
+<style>
+:root{--amber:#FFB800;--amber-d:#D99500;--r950:#091A4B;--glass:linear-gradient(135deg,rgba(255,255,255,.15),rgba(255,255,255,.05));--gb:rgba(255,255,255,.22)}
+*{box-sizing:border-box;font-family:'Plus Jakarta Sans',sans-serif}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:#174fd0;color:#fff;padding:1.25rem}
+main{max-width:34rem;margin:auto}
+h1,h2,h3,button{font-family:'Fredoka','Plus Jakarta Sans',sans-serif}
+h1{color:var(--amber);margin:.5rem 0}
+section,form{background:var(--glass);border:1px solid var(--gb);border-radius:1.25rem;padding:1rem;margin:0 0 1rem}
+h3{margin:0}p{margin:.4rem 0;overflow-wrap:anywhere}a{color:var(--amber)}
+label{display:block;margin:.7rem 0 0;font-weight:700;font-size:.9rem}
+input,textarea{width:100%;margin-top:.25rem;padding:.75rem;border-radius:.8rem;border:1px solid var(--gb);background:var(--r950);color:#fff;font-size:1rem}
+label.cek{display:inline-block;margin-right:1rem}.cek input{width:auto}
+button{background:var(--amber);color:var(--r950);border:0;border-radius:.9rem;padding:.65rem 1.1rem;font-weight:700;font-size:1rem;margin:.8rem .5rem .3rem 0;box-shadow:0 5px 0 var(--amber-d);cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--amber-d)}button:disabled{opacity:.6}
+button.alt{background:#fff;box-shadow:0 5px 0 #b9c8ee}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+#pesan{font-weight:700;min-height:1.4em}
+</style>
+<main><h1>Aplikasi SSO</h1>
+<p id="pesan" role="status">Memuat…</p><p><a href="/pesaner">Buka Pesaner</a></p>
+<div id="isi" hidden><div id="daftar"></div>
+<form id="f"><h2 id="judul">Tambah aplikasi</h2>
+<label>Client ID<input id="cid" required pattern="[a-z0-9\-]{3,40}" placeholder="progita-web"></label>
+<label>Nama aplikasi<input id="nama" required maxlength="60"></label>
+<label>Alamat redirect (satu per baris)<textarea id="url" rows="3" required placeholder="https://andu.my.id/demo.html"></textarea></label>
+<p>Izin data</p>
+<label class="cek"><input type="checkbox" value="profile" checked> Profil</label><label class="cek"><input type="checkbox" value="bio"> Bio</label><label class="cek"><input type="checkbox" value="role"> Peran</label>
+<div><button>Simpan aplikasi</button><button type="button" class="alt" id="batal">Kosongkan</button></div></form></div></main>
+<script>
+const API='https://script.google.com/macros/s/AKfycbyohmBDHfhqdb7Vc8GXp49q0MXzL8eI0LJSZ9eogoRQmHCqGU95bAEBxpPSUx9MhY02/exec';
+const $=id=>document.getElementById(id),cek=[...document.querySelectorAll('.cek input')];
+let baru=true,sibuk=false;
+function el(tag,teks,induk){const e=document.createElement(tag);e.textContent=teks;induk.append(e);return e}
+async function kirim(data,sukses){
+  if(sibuk)return false; sibuk=true; $('pesan').textContent='Memproses…';
+  try{const r=await(await fetch(API,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({action:'ssoAdminClients',sesi:localStorage.getItem('pesaner_token'),...data})})).json();
+    if(!r.success)throw Error(r.message);
+    render(r.clients);$('isi').hidden=false;$('pesan').textContent=sukses;return true;
+  }catch(e){$('pesan').textContent=e.message;return false}finally{sibuk=false}
+}
+function kosong(){$('f').reset();baru=true;$('cid').readOnly=false;$('judul').textContent='Tambah aplikasi'}
+function render(list){
+  $('daftar').replaceChildren();
+  if(!list.length)el('p','Belum ada aplikasi. Tambahkan lewat formulir di bawah.',$('daftar'));
+  list.forEach(c=>{const s=el('section','',$('daftar')),aktif=c.status==='active';
+    el('h3',c.name,s);el('p',`${c.clientId}, ${aktif?'aktif':'nonaktif'}. Izin: ${c.scopes}`,s);
+    c.redirects.split(',').forEach(u=>el('p',u,s));
+    el('button','Ubah',s).onclick=()=>{kosong();baru=false;$('judul').textContent='Ubah aplikasi';
+      $('cid').value=c.clientId;$('cid').readOnly=true;$('nama').value=c.name;$('url').value=c.redirects.split(',').join('\n');
+      cek.forEach(x=>x.checked=c.scopes.split(',').includes(x.value));$('f').scrollIntoView()};
+    const t=el('button',aktif?'Nonaktifkan':'Aktifkan',s);t.className='alt';
+    t.onclick=()=>kirim({op:'status',clientId:c.clientId,status:aktif?'off':'active'},aktif?'Aplikasi dinonaktifkan':'Aplikasi diaktifkan');
+  });
+}
+$('batal').onclick=kosong;
+$('f').onsubmit=async e=>{e.preventDefault();
+  if(await kirim({op:'save',isNew:baru,clientId:$('cid').value.trim(),name:$('nama').value,redirects:$('url').value,
+    scopes:cek.filter(x=>x.checked).map(x=>x.value).join(',')},'Aplikasi disimpan'))kosong()};
+kirim({op:'list'},'');
+</script></html>
