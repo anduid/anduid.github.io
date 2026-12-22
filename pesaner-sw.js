@@ -5,7 +5,7 @@
  * - Menyimpan token sesi di IndexedDB SW agar aksi Tolak telepon background tetap terautentikasi di code.gs
  * - Panggilan API Apps Script, Firebase RTDB, dan semua non-GET TIDAK pernah di-cache. */
 
-const VERSION = 'pesaner-v44-desktop-aman';
+const VERSION = 'pesaner-v45-vendor';
 
 // ---- Notifikasi mengikuti bahasa yang dipilih di aplikasi (ID/EN) ----
 const SW_TR = [
@@ -59,7 +59,7 @@ const CORE = [
   '/pesaner-icons/badge-96.png',
   '/assets/piner/piner-loader.webp',
   '/assets/css/pesaner-tailwind.css?v=7',
-  '/vendor/peerjs.min.js',
+  '/pesaner-vendor/peerjs.min.js',
   '/js/pesaner-app.js?v=v157b',
   '/js/inline-2.js?v=6',
   '/js/emoji-picker-script.js?v=6',
@@ -93,23 +93,23 @@ const CORE = [
   '/js/pn-akun.js?v=1',
   '/js/pn-berkas.js?v=1',
   '/js/lottie_canvas.min.js',
-  '/vendor/fonts.css',
-  '/vendor/fonts/caveat-latin-600-normal.woff2',
-  '/vendor/fonts/caveat-latin-700-normal.woff2',
-  '/vendor/fonts/fredoka-latin-400-normal.woff2',
-  '/vendor/fonts/fredoka-latin-500-normal.woff2',
-  '/vendor/fonts/fredoka-latin-600-normal.woff2',
-  '/vendor/fonts/fredoka-latin-700-normal.woff2',
-  '/vendor/fonts/material-symbols-outlined.woff2',
-  '/vendor/fonts/newsreader-latin-400-italic.woff2',
-  '/vendor/fonts/newsreader-latin-400-normal.woff2',
-  '/vendor/fonts/newsreader-latin-600-italic.woff2',
-  '/vendor/fonts/newsreader-latin-600-normal.woff2',
-  '/vendor/fonts/plus-jakarta-sans-latin-400-normal.woff2',
-  '/vendor/fonts/plus-jakarta-sans-latin-500-normal.woff2',
-  '/vendor/fonts/plus-jakarta-sans-latin-600-normal.woff2',
-  '/vendor/fonts/plus-jakarta-sans-latin-700-normal.woff2',
-  '/vendor/fonts/plus-jakarta-sans-latin-800-normal.woff2'
+  '/pesaner-vendor/fonts.css',
+  '/pesaner-vendor/fonts/caveat-latin-600-normal.woff2',
+  '/pesaner-vendor/fonts/caveat-latin-700-normal.woff2',
+  '/pesaner-vendor/fonts/fredoka-latin-400-normal.woff2',
+  '/pesaner-vendor/fonts/fredoka-latin-500-normal.woff2',
+  '/pesaner-vendor/fonts/fredoka-latin-600-normal.woff2',
+  '/pesaner-vendor/fonts/fredoka-latin-700-normal.woff2',
+  '/pesaner-vendor/fonts/material-symbols-outlined.woff2',
+  '/pesaner-vendor/fonts/newsreader-latin-400-italic.woff2',
+  '/pesaner-vendor/fonts/newsreader-latin-400-normal.woff2',
+  '/pesaner-vendor/fonts/newsreader-latin-600-italic.woff2',
+  '/pesaner-vendor/fonts/newsreader-latin-600-normal.woff2',
+  '/pesaner-vendor/fonts/plus-jakarta-sans-latin-400-normal.woff2',
+  '/pesaner-vendor/fonts/plus-jakarta-sans-latin-500-normal.woff2',
+  '/pesaner-vendor/fonts/plus-jakarta-sans-latin-600-normal.woff2',
+  '/pesaner-vendor/fonts/plus-jakarta-sans-latin-700-normal.woff2',
+  '/pesaner-vendor/fonts/plus-jakarta-sans-latin-800-normal.woff2'
 ];
 
 const CDN_HOSTS = [
@@ -274,7 +274,7 @@ self.addEventListener('fetch', (event) => {
   const isOwnAsset = isSameOrigin && (
     url.pathname.indexOf('/pesaner-icons/') === 0 ||
     url.pathname.indexOf('/assets/piner/') === 0 ||
-    url.pathname.indexOf('/vendor/') === 0 ||
+    url.pathname.indexOf('/pesaner-vendor/') === 0 ||
     url.pathname === '/assets/css/pesaner-tailwind.css' ||
     url.pathname.indexOf('/js/') === 0 ||
     url.pathname === '/pesaner.webmanifest' ||

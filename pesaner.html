@@ -116,7 +116,7 @@
 <meta name="application-name" content="Pesaner"/>
 <link rel="icon" type="image/png" href="/pesaner-icons/icon-192.png"/>
 <link rel="apple-touch-icon" href="/pesaner-icons/apple-touch-icon.png"/>
-<link href="/vendor/fonts.css" rel="stylesheet"/>
+<link href="/pesaner-vendor/fonts.css" rel="stylesheet"/>
 <!-- Leaflet (peta untuk Bagikan Lokasi di chat) -->
 <style id="loc-share-css">
   /* Kartu lokasi di bubble chat (gaya WhatsApp) */
@@ -158,7 +158,7 @@
     });
   }); };
   window.pnEnsureJournalFonts=function(){ return once('jfonts',function(ok){
-    addCss('/vendor/fonts.css').then(ok);
+    addCss('/pesaner-vendor/fonts.css').then(ok);
   }); };
   window.addEventListener('load',function(){
     var o=window.switchTab;
@@ -1654,7 +1654,7 @@ html:not(.cute-dark) .pn-card.pn-more{background:linear-gradient(160deg,#FFE3F0,
 html:not(.cute-dark) .pn-card.pn-more b{color:var(--c-ink)}
 html:not(.cute-dark) #btn-load-more-feed{background:linear-gradient(135deg,var(--c-pink),var(--c-lilac))!important;color:#fff!important}
 </style>
-<script src="/vendor/peerjs.min.js" defer></script>
+<script src="/pesaner-vendor/peerjs.min.js" defer></script>
 <style id="andu-call-css">
 #andu-call-root{position:relative;z-index:100000;--ac2:#6366f1;--line:rgba(255,255,255,.08);--ok:#25b365;--bad:#ef4444;--surf2:#1c2430;--tx:#f1f5f9;--sub:#8b98a8;--spring:cubic-bezier(.2,.9,.3,1.2);font-family:inherit}
 #andu-call-root .call-screen,#andu-call-root .ring-modal,#andu-call-root .call-notice{font-family:"Plus Jakarta Sans",system-ui,sans-serif}
