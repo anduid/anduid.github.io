@@ -114,14 +114,14 @@
     for (let i = 0; i < chatMessages.length; i++) {
       const m = chatMessages[i];
       if (!m.clientId || !/^(p2p_|temp_)/.test(String(m.id))) continue;
-      const real = latest.find(x => x.clientId === m.clientId && ck(x.fromUsername) === ck(m.fromUsername));
+      const real = latest.find(x => !String(x.id).startsWith('temp_') && x.clientId === m.clientId && ck(x.fromUsername) === ck(m.fromUsername));
       if (!real) continue;
       chatMessages[i] = Object.assign({ status: 'sent' }, real);
       changed = true;
       if (ck(real.fromUsername) === other) matched = true;
     }
     // Pesan P2P yang belum ada di server (mis. diterima saat chat belum dibuka)
-    pending[other] = (pending[other] || []).filter(p => !latest.some(x => x.clientId === p.clientId) && Date.now() - p.p2pAt < 600000);
+    pending[other] = (pending[other] || []).filter(p => !latest.some(x => !String(x.id).startsWith('temp_') && x.clientId === p.clientId) && Date.now() - p.p2pAt < 600000);
     for (const p of pending[other]) {
       if (!chatMessages.some(x => x.clientId === p.clientId)) { chatMessages.push(p); changed = true; }
     }

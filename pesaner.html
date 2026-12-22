@@ -116,8 +116,7 @@
 <meta name="application-name" content="Pesaner"/>
 <link rel="icon" type="image/png" href="/pesaner-icons/icon-192.png"/>
 <link rel="apple-touch-icon" href="/pesaner-icons/apple-touch-icon.png"/>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="/vendor/fonts.css" rel="stylesheet"/>
 <!-- Leaflet (peta untuk Bagikan Lokasi di chat) -->
 <style id="loc-share-css">
   /* Kartu lokasi di bubble chat (gaya WhatsApp) */
@@ -159,7 +158,7 @@
     });
   }); };
   window.pnEnsureJournalFonts=function(){ return once('jfonts',function(ok){
-    addCss('https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap').then(ok);
+    addCss('/vendor/fonts.css').then(ok);
   }); };
   window.addEventListener('load',function(){
     var o=window.switchTab;
@@ -1655,7 +1654,7 @@ html:not(.cute-dark) .pn-card.pn-more{background:linear-gradient(160deg,#FFE3F0,
 html:not(.cute-dark) .pn-card.pn-more b{color:var(--c-ink)}
 html:not(.cute-dark) #btn-load-more-feed{background:linear-gradient(135deg,var(--c-pink),var(--c-lilac))!important;color:#fff!important}
 </style>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+<script src="/vendor/peerjs.min.js" defer></script>
 <style id="andu-call-css">
 #andu-call-root{position:relative;z-index:100000;--ac2:#6366f1;--line:rgba(255,255,255,.08);--ok:#25b365;--bad:#ef4444;--surf2:#1c2430;--tx:#f1f5f9;--sub:#8b98a8;--spring:cubic-bezier(.2,.9,.3,1.2);font-family:inherit}
 #andu-call-root .call-screen,#andu-call-root .ring-modal,#andu-call-root .call-notice{font-family:"Plus Jakarta Sans",system-ui,sans-serif}
@@ -3561,7 +3560,7 @@ document.addEventListener('DOMContentLoaded',()=>{ const a=document.getElementBy
   });
 })();
 </script>
-<script charset="utf-8" src="/js/pesaner-app.js?v=wm4"></script>
+<script charset="utf-8" src="/js/pesaner-app.js?v=v157b"></script>
 <!-- ===================== PENGINGAT CHAT (IndexedDB: PesanerRemindersDB) ===================== -->
 <style id="rem-css">
 #rem-form-modal input[type=time]{background:rgba(255,255,255,.1)!important;color:#fff!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:10px;padding:10px 14px;font-size:14px;width:100%;color-scheme:dark;outline:none}
@@ -4533,6 +4532,7 @@ document.addEventListener('click',function(e){
   <button type="button" class="wa-mi" onclick="waGo('finance')"><span class="material-symbols-outlined">account_balance_wallet</span><span data-i18n="nav_finance">Keuangan</span></button>
   <button type="button" class="wa-mi" onclick="waGo('p2p')"><span class="material-symbols-outlined">wifi_tethering</span><span>Offline P2P</span><span class="wa-mb hidden" id="wa-mb-p2p">0</span></button>
   <button type="button" class="wa-mi" id="wa-mi-admin" style="display:none" onclick="waGo('admin')"><span class="material-symbols-outlined">admin_panel_settings</span><span data-i18n="nav_admin">Admin</span></button>
+  <button type="button" class="wa-mi" onclick="waCloseMenu();pnAkun()"><span class="material-symbols-outlined">lock</span><span id="pn-akun-menu">Keamanan akun</span></button>
   <button type="button" class="wa-mi" onclick="waMusic()"><span class="material-symbols-outlined">music_note</span><span>Musik</span></button>
   <div class="wa-msep"></div>
   <button type="button" class="wa-mi" onclick="waTheme()"><span class="material-symbols-outlined" id="wa-theme-ic">dark_mode</span><span id="wa-theme-lb">Mode Berry</span></button>
@@ -4554,10 +4554,11 @@ document.addEventListener('click',function(e){
   </div>
 </div>
 
+<script charset="utf-8" src="/js/pn-outbox.js?v=2"></script>
 <script id="wa-upgrade-js" charset="utf-8" src="/js/wa-upgrade-js.js?v=6"></script>
 <script charset="utf-8" src="/js/pn-kontak.js?v=2"></script>
 <script id="pn-realtime" charset="utf-8" src="/js/pn-realtime.js?v=6"></script>
-<script id="pn-p2p" charset="utf-8" src="/js/pn-p2p.js?v=3"></script>
+<script id="pn-p2p" charset="utf-8" src="/js/pn-p2p.js?v=v157"></script>
 
 <style id="wa-extra-css">
 #cute-helper-dock,#andu-topbar{display:none!important}
@@ -4831,8 +4832,10 @@ html:not(.cute-dark) #tab-telepon{--tp-surf:rgba(255,255,255,.85);--tp-surf2:rgb
 <script src="/js/pn-stiker-online.js?v=1" charset="utf-8"></script>
 <script src="/js/pn-telepon-profil.js?v=1" charset="utf-8"></script>
 <script src="/js/pn-stiker-gerak.js?v=1" charset="utf-8"></script>
-<script src="/js/pn-i18n.js?v=5" charset="utf-8"></script>
+<script src="/js/pn-i18n.js?v=v157" charset="utf-8"></script>
 <script src="/js/pn-gambar.js?v=1" charset="utf-8"></script>
 <script src="/js/pn-bagikan.js?v=1" charset="utf-8"></script>
+<script src="/js/pn-akun.js?v=1" charset="utf-8"></script>
+<script src="/js/pn-berkas.js?v=1" charset="utf-8"></script>
 </body>
 </html>

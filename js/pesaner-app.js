@@ -514,6 +514,7 @@ function setLang(lang) {
   currentLang = lang;
   localStorage.setItem('pesaner_lang', lang);
   applyTranslations();
+  if (window.pnOutbox) { pnOutbox.badges(); if (activeChatUsername) renderChatMessages(); if (activeGroupId) renderGroupMessages(); }
   // Render ulang konten dinamis yang sedang tampil supaya ikut berganti bahasa
   if (currentUser) {
     if (typeof allPosts !== 'undefined' && allPosts.length && document.getElementById('tab-feed') && !document.getElementById('tab-feed').classList.contains('hidden')) {
@@ -569,9 +570,21 @@ function avatarUrl(name) {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 // Pakai foto profil asli kalau user sudah punya (avatarUrl tersimpan di sheet Users), kalau belum pakai avatar inisial ringan.
+function escJs(str) {
+  return String(str == null ? '' : str).replace(/[^A-Za-z0-9 _.,:@\/#()+=-]/g, function (c) {
+    var n = c.charCodeAt(0);
+    return n < 256 ? '\\x' + ('0' + n.toString(16)).slice(-2) : '\\u' + ('000' + n.toString(16)).slice(-4);
+  });
+}
+function safeImgUrl(u) {
+  u = String(u == null ? '' : u).trim();
+  if (!/^(https?:\/\/|blob:|data:image\/)/i.test(u) && !/^\/?[A-Za-z0-9_.\/-]+$/.test(u)) return '';
+  return u.replace(/"/g, '%22').replace(/'/g, '%27').replace(/</g, '%3C').replace(/>/g, '%3E').replace(/`/g, '%60');
+}
 function resolveAvatarUrl(userLike) {
-  if (userLike && userLike.avatarUrl) return userLike.avatarUrl;
-  return avatarUrl(userLike && (userLike.name || userLike.username));
+  var u = userLike && userLike.avatarUrl ? safeImgUrl(userLike.avatarUrl) : '';
+  if (u) return u;
+  return safeImgUrl(avatarUrl(userLike && (userLike.name || userLike.username))) || window.PINER_LOGO;
 }
 
 function timeAgo(dateStr) {
@@ -686,7 +699,11 @@ async function apiCall(action, data = {}, opts = {}) {
 async function apiCallRaw(action, data = {}, opts = {}) {
   const exec = async () => {
     const params = new URLSearchParams({ action, ...data });
-    const url = SCRIPT_URL + '?' + params.toString();
+    const rahasia = action === 'login' || action === 'register';
+    const url = rahasia ? SCRIPT_URL : SCRIPT_URL + '?' + params.toString();
+    const kirim = rahasia
+      ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...data }) }
+      : { method: 'GET' };
     // Hanya permintaan BACA yang boleh diulang otomatis (menulis bisa terkirim dobel).
     const tries = /^(get|search|list)/i.test(action) ? 3 : 1;
     let lastErr;
@@ -694,7 +711,7 @@ async function apiCallRaw(action, data = {}, opts = {}) {
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const to = ctrl ? setTimeout(() => ctrl.abort(), 25000) : 0;
       try {
-        const resp = await fetch(url, { method: 'GET', redirect: 'follow', signal: ctrl ? ctrl.signal : undefined });
+        const resp = await fetch(url, { ...kirim, redirect: 'follow', signal: ctrl ? ctrl.signal : undefined });
         const text = await resp.text();
         try { return JSON.parse(text); }
         catch (e) { throw new Error('Server error: ' + describeServerText(text)); }
@@ -892,7 +909,8 @@ async function handleRegister() {
   setLoading('register-loading', true);
   document.getElementById('btn-register').disabled = true;
   try {
-    const res = await apiCall('register', { name, username, password });
+    const res = await apiCall('register', { name, username, password, captcha: window.pnCaptchaToken || '' });
+    if (window.pnCaptchaReset) window.pnCaptchaReset();
     if (res.success) {
       closeRegisterModal();
       document.getElementById('login-username').value = username;
@@ -1179,14 +1197,14 @@ function postCard(p) {
   const isPrivate = p.privacy === 'private';
   return `<div class="post-card pn-post" id="post-${p.id}">
     <div class="pn-ph">
-      <img src="${av}" class="pn-av" onclick="viewUserProfile('${p.authorUsername}')" alt=""/>
-      <div class="pn-who" onclick="viewUserProfile('${p.authorUsername}')"><b>${escHtml(p.authorName)}</b><small>${formatDateTime(p.createdAt)} · ${timeAgo(p.createdAt)}${isPrivate ? ' 🔒' : ''}${pnBadge(p)}</small></div>
-      ${isOwner ? `<button onclick="deletePost('${p.id}')" class="pn-x" aria-label="Hapus">🗑</button>` : ''}
+      <img src="${av}" class="pn-av" onclick="viewUserProfile('${escJs(p.authorUsername)}')" alt=""/>
+      <div class="pn-who" onclick="viewUserProfile('${escJs(p.authorUsername)}')"><b>${escHtml(p.authorName)}</b><small>${formatDateTime(p.createdAt)} · ${timeAgo(p.createdAt)}${isPrivate ? ' 🔒' : ''}${pnBadge(p)}</small></div>
+      ${isOwner ? `<button onclick="deletePost('${escJs(p.id)}')" class="pn-x" aria-label="Hapus">🗑</button>` : ''}
     </div>
     <p class="pn-tx">${linkifyContent(pnTxt(p))}</p>
     ${youtubeEmbedHtml(p.content)}${pnImg(p)}
     <div class="pn-ac">
-      <button onclick="toggleLike('${p.id}')" class="action-btn ${liked?'liked':''}">
+      <button onclick="toggleLike('${escJs(p.id)}')" class="action-btn ${liked?'liked':''}">
         <span class="material-symbols-outlined ${liked?'fill-icon':''}" style="font-size:20px">favorite</span>
         <span id="like-count-${p.id}">${p.likes||0}</span>
       </button>
@@ -1236,7 +1254,7 @@ function youtubeEmbedHtml(content) {
   if (!videoId) return '';
   const uid = 'yt-' + videoId + '-' + Math.random().toString(36).slice(2, 8);
   return `<div id="${uid}" class="yt-embed-wrap" style="position:relative;width:100%;padding-top:56.25%;margin:8px 0;border-radius:12px;overflow:hidden;background:#000;cursor:pointer;"
-      onclick="event.stopPropagation(); playYoutubeEmbed('${uid}', '${videoId}')">
+      onclick="event.stopPropagation(); playYoutubeEmbed('${escJs(uid)}', '${escJs(videoId)}')">
     <img src="https://img.youtube.com/vi/${videoId}/hqdefault.jpg" alt="YouTube thumbnail"
       style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;"
       onerror="this.style.display='none'"/>
@@ -1353,7 +1371,7 @@ function renderMoodPicker(containerId, selectedMood, handlerName) {
   const el = document.getElementById(containerId);
   if (!el) return;
   el.innerHTML = JOURNAL_MOODS.map(m =>
-    `<button type="button" onclick="${handlerName}('${m}')" class="jr-mood ${selectedMood === m ? 'active' : ''}" style="--mc:${jrMoodColor(m)}" aria-pressed="${selectedMood === m}"><span class="e">${m}</span><span class="n">${jrMoodName(m)}</span></button>`
+    `<button type="button" onclick="${handlerName}('${escJs(m)}')" class="jr-mood ${selectedMood === m ? 'active' : ''}" style="--mc:${jrMoodColor(m)}" aria-pressed="${selectedMood === m}"><span class="e">${m}</span><span class="n">${jrMoodName(m)}</span></button>`
   ).join('');
 }
 
@@ -1482,14 +1500,14 @@ function jrRenderFilters() {
   const mf = document.getElementById('jr-moodfilter');
   if (mf) {
     mf.innerHTML = `<button type="button" class="jr-chip ${jrFilter.mood ? '' : 'on'}" onclick="jrSetMoodFilter('')">${t('jr_all')}</button>` +
-      JOURNAL_MOODS.map(m => `<button type="button" class="jr-chip ${jrFilter.mood === m ? 'on' : ''}" onclick="jrSetMoodFilter('${m}')">${m} ${jrMoodName(m)}</button>`).join('');
+      JOURNAL_MOODS.map(m => `<button type="button" class="jr-chip ${jrFilter.mood === m ? 'on' : ''}" onclick="jrSetMoodFilter('${escJs(m)}')">${m} ${jrMoodName(m)}</button>`).join('');
   }
   const tb = document.getElementById('jr-tagbar');
   if (tb) {
     const count = {};
     journalEntries.forEach(e => jrTags(e.content).forEach(x => { const k = x.toLowerCase(); count[k] = count[k] || { n: 0, label: x }; count[k].n++; }));
     const top = Object.values(count).sort((a, b) => b.n - a.n).slice(0, 12);
-    tb.innerHTML = top.map(x => `<button type="button" class="jr-chip ${jrFilter.tag.toLowerCase() === x.label.toLowerCase() ? 'on' : ''}" onclick="jrSetTagFilter('${x.label}')">#${escHtml(x.label)} · ${x.n}</button>`).join('');
+    tb.innerHTML = top.map(x => `<button type="button" class="jr-chip ${jrFilter.tag.toLowerCase() === x.label.toLowerCase() ? 'on' : ''}" onclick="jrSetTagFilter('${escJs(x.label)}')">#${escHtml(x.label)} · ${x.n}</button>`).join('');
     tb.classList.toggle('hidden', !top.length);
   }
 }
@@ -1512,13 +1530,13 @@ function journalCard(e) {
         <div class="jr-etime"><span>${escHtml(timeLine)}${e.mood ? ' · ' + escHtml(jrMoodName(e.mood)) : ''}</span>${edited ? '<em>' + t('edited_tag') + '</em>' : ''}</div>
       </div>
       <div class="jr-eact">
-        <button onclick="jrOpenPdf('${e.id}')" class="jr-ib pdf" title="PDF"><span class="material-symbols-outlined">picture_as_pdf</span>${t('jr_pdf_btn')}</button>
-        <button onclick="openEditJournalModal('${e.id}')" class="jr-ib" title="Edit"><span class="material-symbols-outlined">edit</span></button>
-        <button onclick="deleteJournalEntryConfirm('${e.id}')" class="jr-ib del" title="Hapus"><span class="material-symbols-outlined">delete</span></button>
+        <button onclick="jrOpenPdf('${escJs(e.id)}')" class="jr-ib pdf" title="PDF"><span class="material-symbols-outlined">picture_as_pdf</span>${t('jr_pdf_btn')}</button>
+        <button onclick="openEditJournalModal('${escJs(e.id)}')" class="jr-ib" title="Edit"><span class="material-symbols-outlined">edit</span></button>
+        <button onclick="deleteJournalEntryConfirm('${escJs(e.id)}')" class="jr-ib del" title="Hapus"><span class="material-symbols-outlined">delete</span></button>
       </div>
     </div>
     <p class="jr-ebody ${long ? 'clamp' : ''}" id="jr-body-${e.id}">${jrRich(content)}</p>
-    ${long ? `<button type="button" class="jr-linkbtn jr-more" id="jr-more-${e.id}" onclick="jrToggleBody('${e.id}')">${t('jr_read_more')}</button>` : ''}
+    ${long ? `<button type="button" class="jr-linkbtn jr-more" id="jr-more-${e.id}" onclick="jrToggleBody('${escJs(e.id)}')">${t('jr_read_more')}</button>` : ''}
     <div class="jr-efoot"><span>${jrWords(content)} ${t('jr_words')}</span><span>${tags.slice(0, 3).map(x => '#' + escHtml(x)).join(' ')}</span></div>
   </div>`;
 }
@@ -1665,7 +1683,7 @@ function jrOnEditInput() {
 function jrRenderQuickTags() {
   const box = document.getElementById('jr-quicktags'); if (!box) return;
   const tags = t('jr_quick_tags'); if (!Array.isArray(tags)) return;
-  box.innerHTML = tags.map(x => `<button type="button" class="jr-chip" onclick="jrInsertTag('${x}')">#${x}</button>`).join('');
+  box.innerHTML = tags.map(x => `<button type="button" class="jr-chip" onclick="jrInsertTag('${escJs(x)}')">#${x}</button>`).join('');
 }
 function jrInsertText(ta, text) {
   if (!ta || ta.readOnly) return;
@@ -2383,13 +2401,13 @@ async function loadChatList() {
     container.innerHTML = list.map(item => {
       const preview = (item.lastFromMe ? 'Kamu: ' : '') + chatPreviewText(item.lastMessage);
       if (item.kind === 'group') {
-        return `<div class="chat-list-item" onclick="openGroupThread('${item.id}', '${escHtml(item.name).replace(/'/g,"\\'")}')">
+        return `<div class="chat-list-item" onclick="openGroupThread('${escJs(item.id)}', '${escJs(item.name)}')">
           <div class="avatar w-12 h-12 flex-shrink-0 flex items-center justify-center" style="background:#0077CC;color:#fff;">
             <span class="material-symbols-outlined">groups</span>
           </div>
           <div class="flex-1 min-w-0">
             <div class="flex justify-between items-baseline gap-2">
-              <p class="font-bold text-sm truncate">${escHtml(item.name)} <span class="text-[10px] font-normal text-on-surface-muted">· Grup</span></p>
+              <p class="font-bold text-sm truncate">${escHtml(item.name)} <span class="text-[10px] font-normal text-on-surface-muted">· Grup</span> <span class="text-[11px] font-normal" data-ob="g:${escHtml(String(item.id))}"></span></p>
               <span class="text-[11px] text-on-surface-muted flex-shrink-0">${item.lastAt ? formatDateTime(item.lastAt) : ''}</span>
             </div>
             <p class="text-xs ${item.unread > 0 ? 'text-on-surface font-semibold' : 'text-on-surface-muted'} truncate">${escHtml(preview)}</p>
@@ -2397,11 +2415,11 @@ async function loadChatList() {
           ${item.unread > 0 ? `<span class="chat-unread-badge">${item.unread > 99 ? '99+' : item.unread}</span>` : ''}
         </div>`;
       }
-      return `<div class="chat-list-item" onclick="openChatThread('${item.username}', '${escHtml(item.name).replace(/'/g,"\\'")}', '${escHtml(item.avatarUrl||'').replace(/'/g,"\\'")}')">
+      return `<div class="chat-list-item" onclick="openChatThread('${escJs(item.username)}', '${escJs(item.name)}', '${escJs(item.avatarUrl||'')}')">
         <img alt="" src="${resolveAvatarUrl({ name: item.name, avatarUrl: item.avatarUrl })}" class="avatar w-12 h-12 flex-shrink-0"/>
         <div class="flex-1 min-w-0">
           <div class="flex justify-between items-baseline gap-2">
-            <p class="font-bold text-sm truncate">${escHtml(item.name)}</p>
+            <p class="font-bold text-sm truncate">${escHtml(item.name)} <span class="text-[11px] font-normal" data-ob="u:${escHtml(item.username)}"></span></p>
             <span class="text-[11px] text-on-surface-muted flex-shrink-0">${item.lastAt ? formatDateTime(item.lastAt) : ''}</span>
           </div>
           <p class="text-xs ${item.unread > 0 ? 'text-on-surface font-semibold' : 'text-on-surface-muted'} truncate">${escHtml(preview)}</p>
@@ -2409,6 +2427,7 @@ async function loadChatList() {
         ${item.unread > 0 ? `<span class="chat-unread-badge">${item.unread > 99 ? '99+' : item.unread}</span>` : ''}
       </div>`;
     }).join('');
+    if (window.pnOutbox) pnOutbox.badges();
   } catch (e) {
     errToast('toast_chatlist_fail', e);
   }
@@ -2498,7 +2517,7 @@ async function loadMoreChatMessages() {
   btn.disabled = true;
   btn.textContent = 'Memuat...';
   try {
-    const res = await apiCall('getConversation', { username: currentUser.username, otherUsername: activeChatUsername, offset: chatMessages.length, limit: CHAT_PAGE_SIZE });
+    const res = await apiCall('getConversation', { username: currentUser.username, otherUsername: activeChatUsername, offset: chatMessages.filter(m => !String(m.id).startsWith('temp_')).length, limit: CHAT_PAGE_SIZE });
     const older = (res.messages || []).map(m => Object.assign({ status: 'sent' }, m));
     chatMessages = older.concat(chatMessages);
     chatHasMoreOlder = !!res.hasMore;
@@ -2527,7 +2546,7 @@ async function pollNewChatMessages() {
     // Perbarui status baca (✓✓) untuk pesan yang sudah pernah ditampilkan
     chatMessages.forEach(m => {
       const fresh = latestById[m.id];
-      if (fresh) {
+      if (fresh && !String(fresh.id).startsWith('temp_')) {
         if (m.read !== fresh.read) { m.read = fresh.read; changed = true; }
         if (m.content !== fresh.content) { m.content = fresh.content; m.type = fresh.type; m.fileUrl = fresh.fileUrl; m.fileName = fresh.fileName; changed = true; }
         if ((m.reactionsJson || '') !== (fresh.reactionsJson || '')) { m.reactionsJson = fresh.reactionsJson || ''; changed = true; }
@@ -2558,12 +2577,13 @@ async function pollNewChatMessages() {
 }
 
 function chatStatusHtml(m) {
+  if (m.status === 'queued') return m.p2pAck ? '<span>✓</span>' : '<span class="material-symbols-outlined" title="' + (currentLang === 'en' ? 'Waiting for network' : 'Menunggu jaringan') + '" style="font-size:13px;">schedule</span>';
   if (m.status === 'pending') {
     if (m.p2pAck) return `<span>✓</span>`; // sudah sampai lewat P2P, arsip server menyusul
     return `<span class="material-symbols-outlined" style="font-size:13px;">schedule</span>`;
   }
   if (m.status === 'failed') {
-    return `<span class="material-symbols-outlined" style="font-size:13px;color:#EF4444;">error</span><span class="chat-status-retry" onclick="retryFailedMessage('${m.id}')">Gagal, kirim ulang</span>`;
+    return `<span class="material-symbols-outlined" style="font-size:13px;color:#EF4444;">error</span><span class="chat-status-retry" onclick="retryFailedMessage('${escJs(m.id)}')">${currentLang === 'en' ? 'Failed, retry' : 'Gagal, kirim ulang'}</span>${m.clientId && String(m.id).startsWith('temp_') ? ` <span class="chat-status-retry" onclick="pnOutbox.discard('${m.clientId.replace(/[^a-z0-9-]/gi, '')}')">${currentLang === 'en' ? 'Delete' : 'Hapus'}</span>` : ''}`;
   }
   if (m.read) {
     return `<span class="chat-status-read">✓✓</span>`;
@@ -2645,7 +2665,7 @@ function chatBubbleContent(m) {
     const isAud = type !== 'video';
     const label = type === 'voice' ? '🎤 Pesan Suara' : (isAud ? '🎵 ' + escHtml(m.fileName || 'Audio') : escHtml(m.fileName || 'Video'));
     // Cadangan: kartu tautan lama (buka/unduh lewat viewer Drive) bila pemutaran langsung gagal.
-    const fallback = `<a class="att-fallback items-center gap-2" href="${url}" target="_blank" rel="noopener noreferrer"${(!isAud && fid) ? ` onclick="return attOpenDrivePreview('${fid}')"` : ''} style="text-decoration:none;color:inherit;"><span class="material-symbols-outlined" style="font-size:28px;">${isAud ? 'audio_file' : 'movie'}</span><div class="min-w-0"><div class="text-xs font-bold truncate" style="max-width:160px;">${label}</div><div class="text-[11px] opacity-80">${isAud ? (m.duration ? escHtml(String(m.duration)) + 's · ' : '') : (sizeTxt ? sizeTxt + ' · ' : '')}Ketuk untuk buka/unduh</div></div></a>`;
+    const fallback = `<a class="att-fallback items-center gap-2" href="${url}" target="_blank" rel="noopener noreferrer"${(!isAud && fid) ? ` onclick="return attOpenDrivePreview('${escJs(fid)}')"` : ''} style="text-decoration:none;color:inherit;"><span class="material-symbols-outlined" style="font-size:28px;">${isAud ? 'audio_file' : 'movie'}</span><div class="min-w-0"><div class="text-xs font-bold truncate" style="max-width:160px;">${label}</div><div class="text-[11px] opacity-80">${isAud ? (m.duration ? escHtml(String(m.duration)) + 's · ' : '') : (sizeTxt ? sizeTxt + ' · ' : '')}Ketuk untuk buka/unduh</div></div></a>`;
     let player;
     if (isNote) {
       player = `<div class="att-note" onclick="attToggleNote(this)"><video src="${pu}#t=0.1"${fa} preload="metadata" playsinline loop onloadedmetadata="attVideoProbe(this)" onerror="attMediaFailed(this)" onplay="this.parentNode.classList.add('playing')" onpause="this.parentNode.classList.remove('playing')"></video><span class="att-play"><span class="material-symbols-outlined" style="font-size:52px;">play_circle</span></span></div><div class="text-[11px] opacity-80 text-center" style="margin-top:3px;">⭕ Video Note${dur}</div>`;
@@ -2763,7 +2783,7 @@ async function loadMoreGroupMessages() {
   btn.disabled = true;
   btn.textContent = 'Memuat...';
   try {
-    const res = await apiCall('getGroupMessages', { groupId: activeGroupId, username: currentUser.username, offset: groupMessages.length, limit: CHAT_PAGE_SIZE });
+    const res = await apiCall('getGroupMessages', { groupId: activeGroupId, username: currentUser.username, offset: groupMessages.filter(m => !String(m.id).startsWith('temp_')).length, limit: CHAT_PAGE_SIZE });
     const older = (res.messages || []).map(m => Object.assign({ status: 'sent' }, m));
     groupMessages = older.concat(groupMessages);
     groupHasMoreOlder = !!res.hasMore;
@@ -2845,9 +2865,11 @@ async function sendGroupChatMessage() {
 
   input.value = '';
   autoGrowTextarea(input);
-  const tempId = 'temp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+  const clientId = pnOutbox.newId();
+  const tempId = 'temp_q_' + clientId;
   const tempMsg = {
     id: tempId,
+    clientId,
     groupId: activeGroupId,
     fromUsername: currentUser.username,
     fromName: currentUser.name,
@@ -2860,11 +2882,11 @@ async function sendGroupChatMessage() {
   scrollGroupToBottom();
 
   try {
-    const res = await apiCall('sendGroupMessage', { groupId: activeGroupId, fromUsername: currentUser.username, content });
+    const res = await apiCall('sendGroupMessage', { groupId: activeGroupId, fromUsername: currentUser.username, content, clientId });
     if (res.success) {
       tempMsg.id = res.messageId;
       tempMsg.createdAt = res.createdAt;
-      tempMsg.status = 'sent';
+      tempMsg.status = res.queued ? 'queued' : 'sent';
     } else {
       tempMsg.status = 'failed';
       showToast(translateServerMsg(res.message) || t('toast_send_fail'), 'error');
@@ -3007,7 +3029,7 @@ function searchNewGroupUsers() {
       const res = await apiSearchUsers(query);
       const users = (res.users || []).filter(u => !newGroupSelectedMembers.some(s => s.username === u.username));
       results.innerHTML = users.map(u => `
-        <div class="chat-list-item" style="cursor:pointer;" onclick="addGroupMemberToSelection('${escHtml(u.username).replace(/'/g,"\\'")}', '${escHtml(u.name).replace(/'/g,"\\'")}')">
+        <div class="chat-list-item" style="cursor:pointer;" onclick="addGroupMemberToSelection('${escJs(u.username)}', '${escJs(u.name)}')">
           <img alt="" src="${resolveAvatarUrl({ name: u.name, avatarUrl: u.avatarUrl })}" class="avatar w-9 h-9 flex-shrink-0"/>
           <div class="flex-1 min-w-0">
             <p class="font-bold text-sm truncate">${escHtml(u.name)}</p>
@@ -3040,7 +3062,7 @@ function renderNewGroupSelected() {
   box.innerHTML = newGroupSelectedMembers.map(s => `
     <span class="text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1" style="background:#EFF6FF;color:#0077CC;">
       ${escHtml(s.name)}
-      <span class="material-symbols-outlined" style="font-size:14px;cursor:pointer;" onclick="removeGroupMemberFromSelection('${escHtml(s.username).replace(/'/g,"\\'")}')">close</span>
+      <span class="material-symbols-outlined" style="font-size:14px;cursor:pointer;" onclick="removeGroupMemberFromSelection('${escJs(s.username)}')">close</span>
     </span>`).join('');
 }
 
@@ -3117,7 +3139,7 @@ function searchGroupAddMember() {
     try {
       const res = await apiSearchUsers(query);
       results.innerHTML = (res.users || []).map(u => `
-        <div class="chat-list-item" style="cursor:pointer;" onclick="addMemberToGroupNow('${escHtml(u.username).replace(/'/g,"\\'")}')">
+        <div class="chat-list-item" style="cursor:pointer;" onclick="addMemberToGroupNow('${escJs(u.username)}')">
           <img alt="" src="${resolveAvatarUrl({ name: u.name, avatarUrl: u.avatarUrl })}" class="avatar w-8 h-8 flex-shrink-0"/>
           <div class="flex-1 min-w-0">
             <p class="font-bold text-xs truncate">${escHtml(u.name)}</p>
@@ -3178,9 +3200,8 @@ async function sendChatMessage() {
 
   input.value = '';
   autoGrowTextarea(input); updateChatInputMode();
-  const tempId = 'temp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-  const clientId = window.__pnRetryCid || crypto.randomUUID();
-  window.__pnRetryCid = '';
+  const clientId = pnOutbox.newId();
+  const tempId = 'temp_q_' + clientId;
   const tempMsg = {
     id: tempId,
     clientId,
@@ -3201,7 +3222,7 @@ async function sendChatMessage() {
     if (res.success) {
       tempMsg.id = res.messageId;
       tempMsg.createdAt = res.createdAt;
-      tempMsg.status = 'sent';
+      tempMsg.status = res.queued ? 'queued' : 'sent';
     } else {
       tempMsg.status = 'failed';
       showToast(translateServerMsg(res.message) || t('toast_send_fail'), 'error');
@@ -3216,6 +3237,8 @@ async function sendChatMessage() {
 
 // Kirim ulang pesan yang gagal terkirim
 function retryFailedMessage(tempId) {
+  const q = chatMessages.concat(groupMessages).find(m => m.id === tempId);
+  if (q && q.clientId && pnOutbox.retry(q.clientId)) return;
   const idx = chatMessages.findIndex(m => m.id === tempId);
   if (idx === -1) return;
   const msg = chatMessages[idx];
@@ -3223,7 +3246,6 @@ function retryFailedMessage(tempId) {
   if ((msg.type || 'text') === 'text') {
     document.getElementById('chat-input').value = msg.content;
     autoGrowTextarea(document.getElementById('chat-input')); updateChatInputMode();
-    window.__pnRetryCid = msg.clientId || '';
     sendChatMessage();
   } else {
     showToast('Pesan gagal ini perlu dikirim ulang manual (pilih file lagi)', 'error');
@@ -3549,7 +3571,7 @@ async function renderStickerGrid() {
 
     const u = URL.createObjectURL(r.blob); stickerUrlCache[r.id] = u;
 
-    return `<div class="sticker-item" onclick="stickerSendSaved('${r.id}')"><img src="${u}" alt="Stiker"/><button class="sdel" onclick="event.stopPropagation();stickerDelete('${r.id}')" aria-label="Hapus">×</button></div>`;
+    return `<div class="sticker-item" onclick="stickerSendSaved('${escJs(r.id)}')"><img src="${u}" alt="Stiker"/><button class="sdel" onclick="event.stopPropagation();stickerDelete('${escJs(r.id)}')" aria-label="Hapus">×</button></div>`;
 
   }).join('');
 
@@ -4401,7 +4423,7 @@ function renderP2pPeers() {
           <p class="text-sm font-bold truncate">${escapeHtml(p.name || 'Perangkat tanpa nama')}</p>
           <p class="text-[11px] text-on-surface-muted truncate">${escapeHtml(p.address)}</p>
         </div>
-        <button onclick="connectP2pPeer('${p.address.replace(/'/g, "\\'")}')"
+        <button onclick="connectP2pPeer('${escJs(p.address)}')"
           class="text-xs font-bold py-1.5 px-3 rounded-full ${connected ? '' : 'btn-primary'}"
           style="${connected ? 'background:#ECFDF5;color:#10B981;' : ''}">
           ${connected ? '✓ Terhubung' : 'Hubungkan'}
@@ -4466,7 +4488,7 @@ async function searchP2pRecipients(query) {
       return;
     }
     box.innerHTML = users.map(u => `
-      <div onmousedown="event.preventDefault(); selectP2pRecipient('${escHtml(u.username).replace(/'/g,"\\'")}', '${escHtml(u.name).replace(/'/g,"\\'")}')"
+      <div onmousedown="event.preventDefault(); selectP2pRecipient('${escJs(u.username)}', '${escJs(u.name)}')"
         class="flex items-center gap-2 p-2 cursor-pointer" style="border-bottom:1px solid #F3F4F6;" onmouseover="this.style.background='#F9FAFB'" onmouseout="this.style.background=''">
         <img alt="" src="${resolveAvatarUrl({ name: u.name, avatarUrl: u.avatarUrl })}" class="avatar w-8 h-8 flex-shrink-0"/>
         <div class="min-w-0">
@@ -4642,14 +4664,14 @@ function renderP2pBubble(m) {
   } else if (m.type === 'IMAGE' && (m.webUrl || m.localFilePath)) {
     const imgSrc = m.webUrl || ('file://' + m.localFilePath); // webUrl works reliably; file:// kept only as last-resort fallback
     body = `
-      <img alt="" src="${imgSrc}" class="rounded-lg mb-1" style="max-width:200px;max-height:200px;object-fit:cover;cursor:pointer;" onclick="openP2pReceivedFile('${(m.localFilePath||'').replace(/'/g,"\\'")}','${(m.mimeType||'image/*')}')" onerror="this.style.display='none';"/>
+      <img alt="" src="${imgSrc}" class="rounded-lg mb-1" style="max-width:200px;max-height:200px;object-fit:cover;cursor:pointer;" onclick="openP2pReceivedFile('${escJs((m.localFilePath||''))}','${escJs((m.mimeType||'image/*'))}')" onerror="this.style.display='none';"/>
       ${m.text ? `<p class="text-sm">${escapeHtml(m.text)}</p>` : ''}`;
   } else {
     // VIDEO / AUDIO / VOICE_NOTE / DOCUMENT (or file still transferring, no localFilePath yet)
     const icon = p2pTypeIcon(m.type);
     const canOpen = !!m.localFilePath;
     body = `
-      <div class="flex items-center gap-2 ${canOpen ? 'cursor-pointer' : ''}" ${canOpen ? `onclick="openP2pReceivedFile('${m.localFilePath.replace(/'/g,"\\'")}','${(m.mimeType||'')}')"` : ''}>
+      <div class="flex items-center gap-2 ${canOpen ? 'cursor-pointer' : ''}" ${canOpen ? `onclick="openP2pReceivedFile('${escJs(m.localFilePath)}','${escJs((m.mimeType||''))}')"` : ''}>
         <span class="material-symbols-outlined">${icon}</span>
         <div class="min-w-0">
           <p class="text-sm font-bold truncate">${escapeHtml(m.fileName || (m.type === 'VOICE_NOTE' ? 'Voice note' : 'File'))}</p>
@@ -4912,7 +4934,7 @@ function searchNewChatUsers() {
       const users = res.users || [];
       empty.classList.toggle('hidden', users.length > 0);
       results.innerHTML = users.map(u => `
-        <div class="chat-list-item" onclick="startChatWithUser('${u.username}', '${escHtml(u.name).replace(/'/g,"\\'")}', '${escHtml(u.avatarUrl||'').replace(/'/g,"\\'")}')">
+        <div class="chat-list-item" onclick="startChatWithUser('${escJs(u.username)}', '${escJs(u.name)}', '${escJs(u.avatarUrl||'')}')">
           <img alt="" src="${resolveAvatarUrl({ name: u.name, avatarUrl: u.avatarUrl })}" class="avatar w-10 h-10 flex-shrink-0"/>
           <div class="flex-1 min-w-0">
             <p class="font-bold text-sm truncate">${escHtml(u.name)}</p>
@@ -5358,7 +5380,7 @@ async function loadAdmin() {
         <td class="py-2 text-on-surface-muted max-w-[200px] truncate">${escHtml(p.content)}</td>
         <td class="py-2">${p.likes||0}</td>
         <td class="py-2 text-on-surface-muted">${timeAgo(p.createdAt)}</td>
-        <td class="py-2"><button onclick="deletePost('${p.id}')" class="text-red-500 hover:underline text-xs">${t('btn_delete')}</button></td>
+        <td class="py-2"><button onclick="deletePost('${escJs(p.id)}')" class="text-red-500 hover:underline text-xs">${t('btn_delete')}</button></td>
       </tr>`).join('')}</tbody></table>`;
   } catch(e) { showToast(t('toast_admin_fail'), 'error'); }
 }
@@ -5408,7 +5430,7 @@ function renderMoodGrid() {
   const moods = Object.keys(MOOD_META);
   grid.innerHTML = moods.map(mood => {
     const meta = MOOD_META[mood] || { label: mood, emoji: '😶', bg: 'linear-gradient(135deg,#42A5F5,#0077CC)' };
-    return `<button onclick="selectMood('${mood}')" id="mood-btn-${mood}"
+    return `<button onclick="selectMood('${escJs(mood)}')" id="mood-btn-${mood}"
       class="flex flex-col items-center gap-1.5 p-2 rounded-xl border-2 border-transparent transition-all hover:border-primary hover:bg-primary-light"
       style="cursor:pointer;">
       <div style="width:72px;height:72px;border-radius:16px;background:${meta.bg};display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 14px rgba(0,0,0,.15);">
@@ -6181,7 +6203,7 @@ function renderFinanceTargetList() {
   box.innerHTML = `<p class="fx-sub">${t('fx_all_targets')}</p>` + finData.target.map(tg => {
     const goal = Number(tg.nominalTarget) || 0;
     const pct = goal > 0 ? Math.max(0, Math.min(100, total / goal * 100)) : 0;
-    return `<div class="fx-tg-row ${tg.status === 'Aktif' ? 'on' : ''}" onclick="finActivateTarget('${tg.id}')">
+    return `<div class="fx-tg-row ${tg.status === 'Aktif' ? 'on' : ''}" onclick="finActivateTarget('${escJs(tg.id)}')">
       <div class="r1"><span class="truncate">🎯 ${escHtml(tg.nama)}</span><span class="tabular-nums">${Math.round(pct)}%</span></div>
       <div class="fx-bar"><i style="--c:#00D084;width:${pct}%"></i></div>
       <div class="r2"><span class="tabular-nums">${finFormatRp(goal)}</span>${tg.status === 'Aktif' ? `<span>${t('fin_active_badge')}</span>` : ''}</div>
@@ -6231,7 +6253,7 @@ function renderFinanceTxList() {
     <div class="fx-day"><span>${g.d ? finDayLabel(g.d) : '-'}</span><span class="tabular-nums">${g.net >= 0 ? '+' : '-'} ${finShortRp(Math.abs(g.net))}</span></div>
     ${g.items.map(tx => {
       const inc = tx.tipe === 'Income';
-      return `<div class="fx-tx" onclick="openFinanceTxModal('${tx.id}')">
+      return `<div class="fx-tx" onclick="openFinanceTxModal('${escJs(tx.id)}')">
         <div class="flex items-center gap-3 min-w-0">
           <div class="fx-ic" style="--c:${finCatColor(tx.kategori)}"><span>${finCatEmoji(tx.kategori, tx.tipe)}</span></div>
           <div class="min-w-0">
@@ -6533,8 +6555,8 @@ function renderFinanceMasterList() {
   const container = document.getElementById('fin-master-list');
   const btns = (editFn, delFn, id) => `
         <div style="display:flex;gap:6px;flex:none">
-          <button class="fx-ibtn e" onclick="${editFn}('${id}')"><span class="material-symbols-outlined">edit</span></button>
-          <button class="fx-ibtn d" onclick="${delFn}('${id}')"><span class="material-symbols-outlined">delete</span></button>
+          <button class="fx-ibtn e" onclick="${editFn}('${escJs(id)}')"><span class="material-symbols-outlined">edit</span></button>
+          <button class="fx-ibtn d" onclick="${delFn}('${escJs(id)}')"><span class="material-symbols-outlined">delete</span></button>
         </div>`;
   if (finMasterMode === 'target') {
     container.innerHTML = finData.target.map(tg => `
@@ -6868,7 +6890,7 @@ function renderFinanceMasterTemplates() {
       const tail = mode === 'target' ? ` · ${finShortRp(it.nominal)}` : '';
       return `<button type="button" class="fx-chip" onclick="finFillMasterTemplate(${i})">${lead}${escHtml(it.n[li])}${tail}</button>`;
     }).join('')}</div>
-    <button type="button" class="fx-btn-soft fin-install-btn" data-i18n="fx_tpl_install_kind" onclick="finInstallStarter('${mode}')">${t('fx_tpl_install_kind')}</button>`;
+    <button type="button" class="fx-btn-soft fin-install-btn" data-i18n="fx_tpl_install_kind" onclick="finInstallStarter('${escJs(mode)}')">${t('fx_tpl_install_kind')}</button>`;
 }
 
 function finFillMasterTemplate(i) {

@@ -18,6 +18,7 @@
     if (/^[\s·]/.test(a)) SUF.push([a, b]);
     if (core.length >= 28) LONG.push([core, b.trim()]);
   }
+  PAIRS.push.apply(PAIRS, [["Perangkat Ditemukan", "Found Devices"], ["Isi username penerima dulu...", "Enter the recipient's username first..."], ["Isi username penerima dulu", "Enter the recipient's username first"], ["Isi username penerima", "Enter the recipient's username"], ["Hubungkan ke perangkat dulu...", "Connect to a device first..."], ["Hubungkan ke perangkat dulu", "Connect to a device first"], ["Siap mencari perangkat", "Ready to search for devices"], ["Mencari perangkat di sekitar...", "Searching for nearby devices..."], ["Belum terhubung ke perangkat — tekan \"Hubungkan\" di daftar perangkat di atas", "Not connected yet — tap \"Connect\" in the device list above"], ["Jalur data terputus — coba hubungkan ulang perangkat", "Data channel lost — try reconnecting the device"], ["Terhubung — isi username penerima untuk mulai kirim", "Connected — enter the recipient's username to start sending"], ["Belum ada pesan. Isi username penerima lalu mulai kirim di bawah.", "No messages yet. Enter the recipient's username, then start sending below."], ["Pilih username penerima", "Choose a recipient username"]]);
   PAIRS.forEach((p) => add(p[0], p[1]));
   REV.forEach((p) => REVM.set(p[0], p[1]));
   let built = false;
