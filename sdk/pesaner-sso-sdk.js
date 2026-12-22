@@ -32,7 +32,9 @@ window.PesanerSSO = (() => {
     if (!tab) return location.assign(url);
     return new Promise((ok, no) => {
       const on = e => {
-        if (e.origin !== ORIGIN || e.source !== tab || e.data?.type !== 'PESANER_SSO_CODE' || e.data.state !== state) return;
+        if (e.origin !== ORIGIN || e.source !== tab || e.data?.state !== state) return;
+        if (e.data.type === 'PESANER_SSO_DENIED') { removeEventListener('message', on); return no(Error('Dibatalkan')); }
+        if (e.data.type !== 'PESANER_SSO_CODE') return;
         removeEventListener('message', on);
         tab.postMessage({ type: 'PESANER_SSO_ACK' }, ORIGIN);
         finish(e.data.code, state).then(ok, no);
@@ -42,10 +44,18 @@ window.PesanerSSO = (() => {
     });
   }
   return {
-    init: c => { cfg = c; }, login, getSession, isLoggedIn: () => !!getSession(),
+    init: c => { cfg = c; },
+    renderButton: el => {
+      const b = document.createElement('button'), i = new Image();
+      i.src = ORIGIN + '/assets/piner/piner-loader.webp'; i.width = i.height = 22; i.alt = '';
+      b.type = 'button'; b.append(i, 'Masuk dengan Pesaner'); b.onclick = () => login().catch(e => console.warn(e.message));
+      b.style.cssText = 'all:initial;display:inline-flex;gap:8px;align-items:center;cursor:pointer;background:#174fd0;color:#fff;font:700 15px system-ui;padding:11px 20px;border-radius:999px';
+      el.replaceChildren(b);
+    }, login, getSession, isLoggedIn: () => !!getSession(),
     onAuthStateChanged: f => { listeners.push(f); f(getSession()); },
     handleRedirectCallback: async () => {
       const h = new URLSearchParams(location.hash.slice(1));
+      if (h.get('error')) { history.replaceState(null, '', location.pathname + location.search); throw Error('Dibatalkan'); }
       if (!h.get('code')) return null;
       history.replaceState(null, '', location.pathname + location.search);
       return finish(h.get('code'), h.get('state'));

@@ -1,0 +1,19 @@
+/* Token dan komponen disalin dari tema pesaner.html */
+:root{--amber:#FFB800;--amber-d:#D99500;--r950:#091A4B;--glass:linear-gradient(160deg,rgba(29,92,229,.96),rgba(15,44,122,.97));--gb:rgba(255,255,255,.22)}
+*{box-sizing:border-box;font-family:'Plus Jakarta Sans',sans-serif}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;padding:1.25rem;color:#fff;background:#174fd0 radial-gradient(rgba(255,255,255,.12) 1.5px,transparent 1.5px);background-size:32px 32px}
+main{max-width:26rem;margin:4vh auto}main.lebar{max-width:36rem}
+h1,h2,h3,button,.merek{font-family:'Fredoka','Plus Jakarta Sans',sans-serif}
+.kartu,section,form{background:var(--glass);border:1px solid var(--gb);border-radius:1.5rem;padding:1.25rem;margin-bottom:1rem;box-shadow:0 20px 40px -15px rgba(5,23,77,.5);animation:pop .32s cubic-bezier(.2,1.2,.4,1)}
+@keyframes pop{from{opacity:0;transform:scale(.94) translateY(12px)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.kartu form{background:none;border:0;box-shadow:none;padding:0}
+.merek{display:flex;gap:.75rem;align-items:center;justify-content:center;font-size:1.9rem;font-weight:700;color:var(--amber)}.merek img{width:56px;height:56px}
+.tengah{text-align:center}p{margin:.6rem 0;overflow-wrap:anywhere}a{color:var(--amber);font-weight:700}
+label{display:block;margin:.7rem 0 0;font-weight:600;font-size:.8rem;color:#BCD3FF}
+input,textarea{width:100%;margin-top:.25rem;padding:10px 14px;border-radius:10px;border:1px solid var(--gb);background:rgba(255,255,255,.1);color:#fff;font-size:1rem}
+input:focus,textarea:focus{border-color:var(--amber);box-shadow:0 0 0 3px rgba(255,184,0,.28);outline:none}
+label.cek{display:inline-block;margin-right:1rem}.cek input{width:auto}
+button{background:linear-gradient(180deg,#FCD34D,#FFB800 55%,#EAB308);color:var(--r950);border:0;border-radius:999px;padding:.7rem 1.2rem;font-weight:700;font-size:1rem;margin:.8rem .4rem .3rem 0;box-shadow:0 6px 0 var(--amber-d);cursor:pointer}
+button:active{transform:translateY(5px);box-shadow:0 1px 0 var(--amber-d)}button:disabled{opacity:.6}
+button.alt{background:#fff;box-shadow:0 6px 0 #b9c8ee}button.penuh{width:100%}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}

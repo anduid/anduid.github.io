@@ -1,12 +1,16 @@
 <!doctype html><html lang="id"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
 <title>Masuk dengan Pesaner</title>
-<style>:root{color-scheme:light dark}body{font:16px system-ui;max-width:22rem;margin:10vh auto;padding:1rem}
-input,button{box-sizing:border-box;width:100%;padding:.8rem;margin:.3rem 0;font:inherit;border-radius:.7rem}[hidden]{display:none}</style>
-<h2 id="judul">Masuk dengan Pesaner</h2><p id="info">Memeriksa aplikasi…</p>
-<form id="masuk" hidden><input id="u" placeholder="Username" required autocomplete="username">
-<input id="p" type="password" placeholder="Kata sandi" required autocomplete="current-password"><button>Masuk</button></form>
-<div id="setuju" hidden><button id="ya">Izinkan dan lanjutkan</button><button id="ganti">Ganti akun</button></div>
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#174fd0"><link href="/pesaner-vendor/fonts.css" rel="stylesheet"><link href="sso-theme.css" rel="stylesheet">
+<main><div class="kartu"><div class="merek"><img src="/assets/piner/piner-loader.webp" alt="Logo Pesaner">Pesaner</div>
+<p class="tengah">Masuk dengan Pesaner</p><p class="tengah" id="info" role="status">Memeriksa aplikasi…</p>
+<form id="masuk" hidden><label>Username<input id="u" required autocomplete="username" placeholder="Masukkan username"></label>
+<label>Password<input id="p" type="password" required autocomplete="current-password" placeholder="Masukkan password"></label>
+<button class="penuh">Masuk</button><p class="tengah"><a href="/pesaner" target="_blank">Belum punya akun? Daftar</a></p></form>
+<div id="setuju" hidden class="tengah"><h2 id="akun"></h2><p id="izin"></p>
+<button id="ya" class="penuh"></button><button id="batal" class="alt penuh">Batal</button><p><a href="#" id="ganti">Gunakan akun lain</a></p></div>
+<p class="tengah" id="portal" hidden><a href="/pesaner">Buka Pesaner</a><br><a href="sso-console.html">Console SSO</a><br><a href="demo.html">Demo</a></p>
+</div></main>
 <script>
 const API='https://script.google.com/macros/s/AKfycbyohmBDHfhqdb7Vc8GXp49q0MXzL8eI0LJSZ9eogoRQmHCqGU95bAEBxpPSUx9MhY02/exec';
 const $=id=>document.getElementById(id), q=new URLSearchParams(location.search);
@@ -14,17 +18,25 @@ const req={clientId:q.get('client_id'),redirectUri:q.get('redirect_uri'),scope:q
 const state=q.get('state'); let app;
 const api=(action,d)=>fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,...d}),redirect:'follow'}).then(r=>r.json());
 const sesi=()=>localStorage.getItem('pesaner_token');
+const IZIN={profile:'Username, nama, dan foto profil',bio:'Bio dan foto sampul',role:'Peran akun'};
 function tampil(){
-  const ada=!!sesi(); $('masuk').hidden=ada; $('setuju').hidden=!ada;
-  let nama=''; try{nama=JSON.parse(localStorage.getItem('pesaner_user')).username}catch(e){}
-  $('info').textContent=`${app.name} (${app.origin}) meminta akses: ${app.scope}.`+(ada&&nama?` Akun: @${nama}`:'');
+  const ada=!!sesi(); $('masuk').hidden=ada; $('setuju').hidden=!(ada&&app); $('portal').hidden=!(ada&&!app);
+  let u={}; try{u=JSON.parse(localStorage.getItem('pesaner_user'))||{}}catch(e){}
+  $('info').textContent=app?`untuk melanjutkan ke ${app.name} (${app.origin})`:(ada?`Masuk sebagai @${u.username||''}`:'');
+  $('akun').textContent=u.name||u.username||'';
+  $('ya').textContent='Lanjutkan sebagai '+String(u.name||u.username||'pengguna').split(' ')[0];
+  if(app)$('izin').textContent='Aplikasi akan melihat: '+app.scope.split(' ').map(x=>IZIN[x]).join('; ')+'.';
 }
+addEventListener('storage',()=>{if(app||!req.clientId)tampil()});
+$('batal').onclick=()=>{
+  if(window.opener){opener.postMessage({type:'PESANER_SSO_DENIED',state},app.origin);window.close()}
+  setTimeout(()=>location.replace(req.redirectUri+'#'+new URLSearchParams({error:'access_denied',state})),300)};
 $('masuk').onsubmit=async e=>{e.preventDefault();
   try{const r=await api('login',{username:$('u').value,password:$('p').value});
     if(!r.success||!r.token) throw Error(r.message||'Gagal masuk');
     localStorage.setItem('pesaner_token',r.token);localStorage.setItem('pesaner_user',JSON.stringify(r.user));$('p').value='';tampil();
   }catch(x){$('info').textContent=x.message}};
-$('ganti').onclick=()=>{$('setuju').hidden=true;$('masuk').hidden=false};
+$('ganti').onclick=e=>{e.preventDefault();$('setuju').hidden=true;$('masuk').hidden=false};
 $('ya').onclick=async()=>{$('ya').disabled=true;
   try{const r=await api('ssoAuthorize',{...req,sesi:sesi()});
     if(!r.success){if(r.code==='SESI_HABIS'){$('setuju').hidden=true;$('masuk').hidden=false}throw Error(r.message)}
@@ -35,6 +47,6 @@ $('ya').onclick=async()=>{$('ya').disabled=true;
       clearTimeout(t);window.close();setTimeout(()=>$('info').textContent='Berhasil. Silakan tutup tab ini.',500)});
     opener.postMessage({type:'PESANER_SSO_CODE',code:r.code,state},app.origin);
   }catch(x){$('info').textContent=x.message}finally{$('ya').disabled=false}};
-api('ssoClientInfo',req).then(r=>{if(!r.success||!state)throw Error(r.message||'Permintaan tidak lengkap');app=r.client;tampil()})
+if(!req.clientId){$('info').textContent='';tampil()}else api('ssoClientInfo',req).then(r=>{if(!r.success||!state)throw Error(r.message||'Permintaan tidak lengkap');app=r.client;tampil()})
   .catch(x=>$('info').textContent=x.message);
 </script></html>
