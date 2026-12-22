@@ -1,4 +1,12 @@
 <!doctype html><html lang="id"><meta charset="utf-8">
+<script data-penjaga>
+/* Anti-clickjacking: berjalan sebelum UI dirender. */
+if(window.top!==window.self){
+  document.documentElement.style.display='none';
+  try{window.top.location=window.self.location.href}catch(e){}
+  document.addEventListener('DOMContentLoaded',()=>{document.body.textContent='Halaman login tidak dapat dibuka di dalam frame';document.documentElement.style.display=''});
+}
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
 <title>Masuk dengan Pesaner</title>
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#174fd0"><link href="/pesaner-vendor/fonts.css" rel="stylesheet"><link href="sso-theme.css" rel="stylesheet">
@@ -6,17 +14,21 @@
 <p class="tengah">Masuk dengan Pesaner</p><p class="tengah" id="info" role="status">Memeriksa aplikasi…</p>
 <form id="masuk" hidden><label>Username<input id="u" required autocomplete="username" placeholder="Masukkan username"></label>
 <label>Password<input id="p" type="password" required autocomplete="current-password" placeholder="Masukkan password"></label>
-<button class="penuh">Masuk</button><p class="tengah"><a href="#" id="kedaftar">Belum punya akun? Daftar</a></p></form>
+<button type="button" class="lihat" id="lihat-p" aria-controls="p" aria-pressed="false">Tampilkan password</button>
+<button class="penuh" id="btn-masuk">Masuk</button><p class="tengah"><a href="#" id="kedaftar">Belum punya akun? Daftar</a></p></form>
 <form id="daftar" hidden><label>Nama<input id="dn" required maxlength="50" autocomplete="name"></label>
 <label>Username (huruf, angka, garis bawah)<input id="du" required pattern="[A-Za-z0-9_]{3,30}" autocomplete="username"></label>
 <label>Password (minimal 6)<input id="dp" type="password" required minlength="6" maxlength="128" autocomplete="new-password"></label>
+<button type="button" class="lihat" id="lihat-dp" aria-controls="dp" aria-pressed="false">Tampilkan password</button>
 <label>Ulangi password<input id="dp2" type="password" required autocomplete="new-password"></label>
+<button type="button" class="lihat" id="lihat-dp2" aria-controls="dp2" aria-pressed="false">Tampilkan password</button>
 <div id="captcha"></div><button class="penuh" id="buat">Daftar</button><p class="tengah"><a href="#" id="kemasuk">Sudah punya akun? Masuk</a></p></form>
 <div id="setuju" hidden class="tengah"><h2 id="akun"></h2><p id="izin"></p>
 <button id="ya" class="penuh"></button><button id="batal" class="alt penuh">Batal</button><p><a href="#" id="ganti">Gunakan akun lain</a></p></div>
 <p class="tengah" id="portal" hidden><a href="/pesaner">Buka Pesaner</a><br><a href="sso-console.html">Console SSO</a><br><a href="demo.html">Demo</a></p>
 </div></main>
 <script>
+if(window.top!==window.self)throw Error('SSO tidak boleh dibuka di dalam frame');
 const API='https://script.google.com/macros/s/AKfycbyohmBDHfhqdb7Vc8GXp49q0MXzL8eI0LJSZ9eogoRQmHCqGU95bAEBxpPSUx9MhY02/exec';
 const $=id=>document.getElementById(id), q=new URLSearchParams(location.search);
 const req={clientId:q.get('client_id'),redirectUri:q.get('redirect_uri'),scope:q.get('scope')||'profile',codeChallenge:q.get('code_challenge')};
@@ -24,15 +36,37 @@ const state=q.get('state'); let app;
 const api=(action,d)=>fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,...d}),redirect:'follow'}).then(r=>r.json());
 const sesi=()=>localStorage.getItem('pesaner_token');
 const IZIN={profile:'Username, nama, dan foto profil',bio:'Bio dan foto sampul',role:'Peran akun'};
+/* akunSesi = jawaban ssoMe; memeriksa = token tersimpan belum dipastikan ke server. */
+let akunSesi=null,memeriksa=!!sesi(),giliran=0,pesanGagal='';
+function lupakanSesi(){localStorage.removeItem('pesaner_token');localStorage.removeItem('pesaner_user');akunSesi=null}
 function tampil(){
-  const ada=!!sesi(); $('daftar').hidden=true; $('masuk').hidden=ada; $('setuju').hidden=!(ada&&app); $('portal').hidden=!(ada&&!app);
+  const ada=!!sesi(),siapSetuju=ada&&!memeriksa; $('daftar').hidden=true; $('masuk').hidden=ada;
+  $('setuju').hidden=!(siapSetuju&&app); $('portal').hidden=!(siapSetuju&&!app);
   let u={}; try{u=JSON.parse(localStorage.getItem('pesaner_user'))||{}}catch(e){}
-  $('info').textContent=app?`untuk melanjutkan ke ${app.name} (${app.origin})`:(ada?`Masuk sebagai @${u.username||''}`:'');
+  if(ada&&akunSesi)u=akunSesi;
+  $('info').textContent=pesanGagal||(app?`untuk melanjutkan ke ${app.name} (${app.origin})`:(ada?(memeriksa?'Memeriksa sesi…':`Masuk sebagai @${u.username||''}`):''));
   $('akun').textContent=u.name||u.username||'';
   $('ya').textContent='Lanjutkan sebagai '+String(u.name||u.username||'pengguna').split(' ')[0];
   if(app)$('izin').textContent='Aplikasi akan melihat: '+app.scope.split(' ').map(x=>IZIN[x]).join('; ')+'.';
 }
-addEventListener('storage',()=>{if(app||!req.clientId)tampil()});
+/* Layar belum ditampilkan selama data aplikasi klien belum sah. */
+const segarkan=()=>{if(app||!req.clientId)tampil()};
+async function periksaSesi(){
+  const t=sesi(),ke=++giliran; akunSesi=null; memeriksa=!!t; segarkan();
+  if(!t)return;
+  try{
+    const r=await api('ssoMe',{sesi:t});
+    if(ke!==giliran||sesi()!==t)return;
+    if(r.success)akunSesi={username:r.username,name:r.name};
+    else if(r.code==='SESI_HABIS')lupakanSesi();
+  }catch(e){/* gangguan jaringan: ssoAuthorize tetap memeriksa sesi di server */}
+  if(ke!==giliran)return;
+  memeriksa=false; segarkan();
+}
+addEventListener('storage',e=>{if(!e||!e.key||e.key==='pesaner_token'||e.key==='pesaner_user')periksaSesi()});
+['p','dp','dp2'].forEach(id=>{const b=$('lihat-'+id);b.onclick=()=>{const buka=$(id).type!=='text';
+  $(id).type=buka?'text':'password';b.textContent=buka?'Sembunyikan password':'Tampilkan password';b.setAttribute('aria-pressed',String(buka))}});
+function sembunyikan(id){$(id).type='password';$('lihat-'+id).textContent='Tampilkan password';$('lihat-'+id).setAttribute('aria-pressed','false')}
 $('batal').onclick=()=>{
   if(window.opener){opener.postMessage({type:'PESANER_SSO_DENIED',state},app.origin);window.close()}
   setTimeout(()=>location.replace(req.redirectUri+'#'+new URLSearchParams({error:'access_denied',state})),300)};
@@ -41,10 +75,13 @@ async function masuk(username,password){
   const r=await api('login',{username,password});
   if(!r.success||!r.token) throw Error(r.message||'Gagal masuk');
   localStorage.setItem('pesaner_token',r.token);localStorage.setItem('pesaner_user',JSON.stringify(r.user));
-  $('p').value='';tampil();
+  $('p').value='';sembunyikan('p');giliran++;akunSesi=r.user||null;memeriksa=false;tampil();
 }
 $('masuk').onsubmit=async e=>{e.preventDefault();
-  try{await masuk($('u').value,$('p').value)}catch(x){$('info').textContent=x.message}};
+  const b=$('btn-masuk'); if(b.disabled)return; /* cegah dua login paralel */
+  b.disabled=true;$('info').textContent='Memproses…';
+  try{await masuk($('u').value.trim(),$('p').value)}catch(x){$('info').textContent=x.message}
+  finally{b.disabled=false}};
 /* Turnstile hanya dimuat bila server mengaktifkannya. */
 async function siapkanCaptcha(){
   if(siap)return; $('buat').disabled=true;
@@ -70,7 +107,7 @@ $('daftar').onsubmit=async e=>{e.preventDefault();
   try{
     const r=await api('register',{username,password,name,captcha});
     if(!r.success)throw Error(r.message||'Pendaftaran gagal');
-    $('daftar').reset();
+    $('daftar').reset();sembunyikan('dp');sembunyikan('dp2');
     try{await masuk(username,password)}
     catch(x){$('daftar').hidden=true;$('masuk').hidden=false;$('u').value=username;$('info').textContent='Akun dibuat. Silakan masuk.'}
   }catch(x){$('info').textContent=x.message}
@@ -79,7 +116,7 @@ $('daftar').onsubmit=async e=>{e.preventDefault();
 $('ganti').onclick=e=>{e.preventDefault();$('setuju').hidden=true;$('masuk').hidden=false};
 $('ya').onclick=async()=>{$('ya').disabled=true;
   try{const r=await api('ssoAuthorize',{...req,sesi:sesi()});
-    if(!r.success){if(r.code==='SESI_HABIS'){$('setuju').hidden=true;$('masuk').hidden=false}throw Error(r.message)}
+    if(!r.success){if(r.code==='SESI_HABIS'){lupakanSesi();tampil()}throw Error(r.message)}
     const balik=()=>location.replace(req.redirectUri+'#'+new URLSearchParams({code:r.code,state}));
     if(!window.opener) return balik();
     const t=setTimeout(balik,2500);
@@ -88,5 +125,6 @@ $('ya').onclick=async()=>{$('ya').disabled=true;
     opener.postMessage({type:'PESANER_SSO_CODE',code:r.code,state},app.origin);
   }catch(x){$('info').textContent=x.message}finally{$('ya').disabled=false}};
 if(!req.clientId){$('info').textContent='';tampil()}else (String(req.redirectUri).startsWith('android:')?Promise.resolve({message:'Alamat ini khusus aplikasi Android'}):api('ssoClientInfo',req)).then(r=>{if(!r.success||!state)throw Error(r.message||'Permintaan tidak lengkap');app=r.client;tampil()})
-  .catch(x=>$('info').textContent=x.message);
+  .catch(x=>{pesanGagal=x.message;$('info').textContent=x.message});
+periksaSesi();
 </script></html>

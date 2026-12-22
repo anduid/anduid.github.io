@@ -17,3 +17,4 @@ button{background:linear-gradient(180deg,#FCD34D,#FFB800 55%,#EAB308);color:var(
 button:active{transform:translateY(5px);box-shadow:0 1px 0 var(--amber-d)}button:disabled{opacity:.6}
 button.alt{background:#fff;box-shadow:0 6px 0 #b9c8ee}button.penuh{width:100%}
 :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+button.lihat{background:none;box-shadow:none;color:#BCD3FF;padding:.35rem 0;margin:0;font-size:.8rem;text-decoration:underline}button.lihat:active{transform:none;box-shadow:none}

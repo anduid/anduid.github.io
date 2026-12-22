@@ -1,4 +1,12 @@
 <!doctype html><html lang="id"><meta charset="utf-8">
+<script data-penjaga>
+/* Anti-clickjacking: berjalan sebelum UI dirender. */
+if(window.top!==window.self){
+  document.documentElement.style.display='none';
+  try{window.top.location=window.self.location.href}catch(e){}
+  document.addEventListener('DOMContentLoaded',()=>{document.body.textContent='Halaman login tidak dapat dibuka di dalam frame';document.documentElement.style.display=''});
+}
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Console SSO Pesaner</title>
 <link href="/pesaner-vendor/fonts.css" rel="stylesheet"><link href="sso-theme.css" rel="stylesheet">
 <main class="lebar"><div class="merek"><img src="/assets/piner/piner-loader.webp" alt="">Pesaner</div><h1>Aplikasi SSO</h1>
@@ -13,6 +21,7 @@
 <label class="cek"><input type="checkbox" value="profile" checked> Profil</label><label class="cek"><input type="checkbox" value="bio"> Bio</label><label class="cek"><input type="checkbox" value="role"> Peran</label>
 <div><button>Simpan aplikasi</button><button type="button" class="alt" id="batal">Kosongkan</button></div></form></div></main>
 <script>
+if(window.top!==window.self)throw Error('Console tidak boleh dibuka di dalam frame');
 const API='https://script.google.com/macros/s/AKfycbyohmBDHfhqdb7Vc8GXp49q0MXzL8eI0LJSZ9eogoRQmHCqGU95bAEBxpPSUx9MhY02/exec';
 const $=id=>document.getElementById(id),cek=[...document.querySelectorAll('.cek input')];
 let baru=true,sibuk=false,semua=[];
