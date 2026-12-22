@@ -267,6 +267,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
+  if (url.pathname.startsWith('/sso') || url.pathname.startsWith('/sdk/') || url.pathname === '/demo.html') return;
   if (BYPASS_HOST_PARTS.some(h => url.hostname.indexOf(h) !== -1)) return;
 
   const isSameOrigin = url.origin === self.location.origin;

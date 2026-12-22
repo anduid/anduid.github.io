@@ -6,7 +6,12 @@
 <p class="tengah">Masuk dengan Pesaner</p><p class="tengah" id="info" role="status">Memeriksa aplikasi…</p>
 <form id="masuk" hidden><label>Username<input id="u" required autocomplete="username" placeholder="Masukkan username"></label>
 <label>Password<input id="p" type="password" required autocomplete="current-password" placeholder="Masukkan password"></label>
-<button class="penuh">Masuk</button><p class="tengah"><a href="/pesaner" target="_blank">Belum punya akun? Daftar</a></p></form>
+<button class="penuh">Masuk</button><p class="tengah"><a href="#" id="kedaftar">Belum punya akun? Daftar</a></p></form>
+<form id="daftar" hidden><label>Nama<input id="dn" required maxlength="50" autocomplete="name"></label>
+<label>Username (huruf, angka, garis bawah)<input id="du" required pattern="[A-Za-z0-9_]{3,30}" autocomplete="username"></label>
+<label>Password (minimal 6)<input id="dp" type="password" required minlength="6" maxlength="128" autocomplete="new-password"></label>
+<label>Ulangi password<input id="dp2" type="password" required autocomplete="new-password"></label>
+<div id="captcha"></div><button class="penuh" id="buat">Daftar</button><p class="tengah"><a href="#" id="kemasuk">Sudah punya akun? Masuk</a></p></form>
 <div id="setuju" hidden class="tengah"><h2 id="akun"></h2><p id="izin"></p>
 <button id="ya" class="penuh"></button><button id="batal" class="alt penuh">Batal</button><p><a href="#" id="ganti">Gunakan akun lain</a></p></div>
 <p class="tengah" id="portal" hidden><a href="/pesaner">Buka Pesaner</a><br><a href="sso-console.html">Console SSO</a><br><a href="demo.html">Demo</a></p>
@@ -20,7 +25,7 @@ const api=(action,d)=>fetch(API,{method:'POST',headers:{'Content-Type':'text/pla
 const sesi=()=>localStorage.getItem('pesaner_token');
 const IZIN={profile:'Username, nama, dan foto profil',bio:'Bio dan foto sampul',role:'Peran akun'};
 function tampil(){
-  const ada=!!sesi(); $('masuk').hidden=ada; $('setuju').hidden=!(ada&&app); $('portal').hidden=!(ada&&!app);
+  const ada=!!sesi(); $('daftar').hidden=true; $('masuk').hidden=ada; $('setuju').hidden=!(ada&&app); $('portal').hidden=!(ada&&!app);
   let u={}; try{u=JSON.parse(localStorage.getItem('pesaner_user'))||{}}catch(e){}
   $('info').textContent=app?`untuk melanjutkan ke ${app.name} (${app.origin})`:(ada?`Masuk sebagai @${u.username||''}`:'');
   $('akun').textContent=u.name||u.username||'';
@@ -31,11 +36,46 @@ addEventListener('storage',()=>{if(app||!req.clientId)tampil()});
 $('batal').onclick=()=>{
   if(window.opener){opener.postMessage({type:'PESANER_SSO_DENIED',state},app.origin);window.close()}
   setTimeout(()=>location.replace(req.redirectUri+'#'+new URLSearchParams({error:'access_denied',state})),300)};
+let widget=null,captcha='',pakaiCaptcha=false,siap=false;
+async function masuk(username,password){
+  const r=await api('login',{username,password});
+  if(!r.success||!r.token) throw Error(r.message||'Gagal masuk');
+  localStorage.setItem('pesaner_token',r.token);localStorage.setItem('pesaner_user',JSON.stringify(r.user));
+  $('p').value='';tampil();
+}
 $('masuk').onsubmit=async e=>{e.preventDefault();
-  try{const r=await api('login',{username:$('u').value,password:$('p').value});
-    if(!r.success||!r.token) throw Error(r.message||'Gagal masuk');
-    localStorage.setItem('pesaner_token',r.token);localStorage.setItem('pesaner_user',JSON.stringify(r.user));$('p').value='';tampil();
-  }catch(x){$('info').textContent=x.message}};
+  try{await masuk($('u').value,$('p').value)}catch(x){$('info').textContent=x.message}};
+/* Turnstile hanya dimuat bila server mengaktifkannya. */
+async function siapkanCaptcha(){
+  if(siap)return; $('buat').disabled=true;
+  try{
+    const r=await(await fetch(API+'?action=infoDaftar',{redirect:'follow'})).json();
+    if(!r.success)throw Error();
+    if(r.captcha){
+      pakaiCaptcha=true;
+      if(!window.turnstile)await new Promise((ok,no)=>{const s=document.createElement('script');
+        s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.append(s)});
+      widget=turnstile.render('#captcha',{sitekey:r.siteKey,callback:t=>captcha=t,'expired-callback':()=>captcha=''});
+    }
+    siap=true;$('buat').disabled=false;
+  }catch(x){$('info').textContent='Captcha gagal dimuat. Kembali ke Masuk lalu coba lagi.'}
+}
+$('kedaftar').onclick=e=>{e.preventDefault();$('masuk').hidden=true;$('daftar').hidden=false;siapkanCaptcha()};
+$('kemasuk').onclick=e=>{e.preventDefault();$('daftar').hidden=true;$('masuk').hidden=false};
+$('daftar').onsubmit=async e=>{e.preventDefault();
+  const username=$('du').value.trim().toLowerCase(),password=$('dp').value,name=$('dn').value.trim();
+  if(password!==$('dp2').value)return $('info').textContent='Password tidak sama';
+  if(pakaiCaptcha&&!captcha)return $('info').textContent='Selesaikan captcha dulu';
+  $('buat').disabled=true;$('info').textContent='Mendaftarkan…';
+  try{
+    const r=await api('register',{username,password,name,captcha});
+    if(!r.success)throw Error(r.message||'Pendaftaran gagal');
+    $('daftar').reset();
+    try{await masuk(username,password)}
+    catch(x){$('daftar').hidden=true;$('masuk').hidden=false;$('u').value=username;$('info').textContent='Akun dibuat. Silakan masuk.'}
+  }catch(x){$('info').textContent=x.message}
+  finally{$('buat').disabled=false;captcha='';if(widget!==null)turnstile.reset(widget)}
+};
 $('ganti').onclick=e=>{e.preventDefault();$('setuju').hidden=true;$('masuk').hidden=false};
 $('ya').onclick=async()=>{$('ya').disabled=true;
   try{const r=await api('ssoAuthorize',{...req,sesi:sesi()});
@@ -47,6 +87,6 @@ $('ya').onclick=async()=>{$('ya').disabled=true;
       clearTimeout(t);window.close();setTimeout(()=>$('info').textContent='Berhasil. Silakan tutup tab ini.',500)});
     opener.postMessage({type:'PESANER_SSO_CODE',code:r.code,state},app.origin);
   }catch(x){$('info').textContent=x.message}finally{$('ya').disabled=false}};
-if(!req.clientId){$('info').textContent='';tampil()}else api('ssoClientInfo',req).then(r=>{if(!r.success||!state)throw Error(r.message||'Permintaan tidak lengkap');app=r.client;tampil()})
+if(!req.clientId){$('info').textContent='';tampil()}else (String(req.redirectUri).startsWith('android:')?Promise.resolve({message:'Alamat ini khusus aplikasi Android'}):api('ssoClientInfo',req)).then(r=>{if(!r.success||!state)throw Error(r.message||'Permintaan tidak lengkap');app=r.client;tampil()})
   .catch(x=>$('info').textContent=x.message);
 </script></html>

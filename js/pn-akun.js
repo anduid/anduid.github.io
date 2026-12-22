@@ -31,6 +31,29 @@
     var status = el('p', 'text-sm mb-2', '', box); status.setAttribute('role', 'status');
     var ganti = el('button', 'btn-primary w-full text-sm py-2 mb-2', L('Ganti password', 'Change password'), box);
     var semua = el('button', 'btn-outline w-full text-sm py-2 mb-2', L('Keluar dari semua perangkat', 'Log out of all devices'), box);
+    var terhubung = el('button', 'btn-outline w-full text-sm py-2 mb-2', L('Aplikasi terhubung', 'Connected apps'), box);
+    var daftar = el('div', '', '', box); daftar.style.cssText = 'max-height:35vh;overflow:auto';
+    terhubung.onclick = function () { muatAplikasi(''); };
+    async function muatAplikasi(cabut) {
+      terhubung.disabled = true;
+      try {
+        var r = await apiPostJson('ssoMyApps', { cabut: cabut }, { busyText: L('Memproses…', 'Working…') });
+        if (!r || !r.success) { status.textContent = pesanServer(r); return; }
+        daftar.textContent = '';
+        status.textContent = cabut ? L('Akses aplikasi dicabut', 'App access removed') : '';
+        if (!r.apps.length) el('p', 'text-sm mb-2', L('Belum ada aplikasi terhubung', 'No connected apps'), daftar);
+        r.apps.forEach(function (a) {
+          el('p', 'text-sm font-bold', a.name, daftar);
+          el('p', 'text-xs mb-1', L('Izin: ', 'Access: ') + a.scope + '. ' + L('Terakhir masuk: ', 'Last sign-in: ') + new Date(a.terakhir).toLocaleDateString(), daftar);
+          var b = el('button', 'btn-outline w-full text-sm py-2 mb-3', L('Cabut akses', 'Remove access'), daftar), yakin = false;
+          b.onclick = function () {
+            if (!yakin) { yakin = true; b.textContent = L('Ketuk lagi untuk mencabut', 'Tap again to remove'); return; }
+            b.disabled = true; muatAplikasi(a.clientId);
+          };
+        });
+      } catch (e) { status.textContent = L('Gagal terhubung ke server', 'Cannot reach the server'); }
+      finally { terhubung.disabled = false; }
+    }
     el('button', 'btn-outline w-full text-sm py-2', L('Tutup', 'Close'), box).onclick = tutup;
 
     function hitung() {

@@ -2,7 +2,7 @@
    redirectUri harus memuat SDK ini dan memanggil handleRedirectCallback(). */
 window.PesanerSSO = (() => {
   const ORIGIN = 'https://andu.my.id', K = 'pesaner_sso', P = 'pesaner_sso_tx';
-  let cfg, listeners = [];
+  let cfg, listeners = [], native;
   const b64 = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const rand = () => b64(crypto.getRandomValues(new Uint8Array(32)));
   const api = async (action, d) => {
@@ -23,6 +23,7 @@ window.PesanerSSO = (() => {
     return getSession();
   }
   async function login() {
+    if (window.PesanerNativeSSO) return new Promise((ok, no) => { native = { ok, no }; window.PesanerNativeSSO.login(); });
     const tab = window.open('', '_blank'); /* sinkron agar tidak diblokir */
     const verifier = rand(), state = rand();
     const challenge = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
@@ -45,6 +46,10 @@ window.PesanerSSO = (() => {
   }
   return {
     init: c => { cfg = c; },
+    _native: r => {
+      if (!r.success) return native?.no(Error(r.message));
+      save({ ssoToken: r.ssoToken, profile: r.profile }); native?.ok(getSession());
+    },
     renderButton: el => {
       const b = document.createElement('button'), i = new Image();
       i.src = ORIGIN + '/assets/piner/piner-loader.webp'; i.width = i.height = 22; i.alt = '';

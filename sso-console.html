@@ -4,6 +4,7 @@
 <main class="lebar"><div class="merek"><img src="/assets/piner/piner-loader.webp" alt="">Pesaner</div><h1>Aplikasi SSO</h1>
 <p id="pesan" role="status">Memuat…</p><p><a href="/pesaner">Buka Pesaner</a></p>
 <div id="isi" hidden><label>Cari aplikasi<input id="cari" type="search"></label><p id="jumlah"></p><div id="daftar"></div>
+<section><h2>Log aktivitas</h2><button type="button" class="alt" id="lihat">Muat 50 terbaru</button><div id="log"></div></section>
 <form id="f"><h2 id="judul">Tambah aplikasi</h2>
 <label>Client ID<input id="cid" required pattern="[a-z0-9\-]{3,40}" placeholder="progita-web"></label>
 <label>Nama aplikasi<input id="nama" required maxlength="60"></label>
@@ -21,7 +22,7 @@ async function kirim(data,sukses){
   try{const r=await(await fetch(API,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},
       body:JSON.stringify({action:'ssoAdminClients',sesi:localStorage.getItem('pesaner_token'),...data})})).json();
     if(!r.success)throw Error(r.message);
-    render(r.clients);$('isi').hidden=false;$('pesan').textContent=sukses;return true;
+    render(r.clients);if(r.log)tulisLog(r.log);$('isi').hidden=false;$('pesan').textContent=sukses;return true;
   }catch(e){$('pesan').textContent=e.message;return false}finally{sibuk=false}
 }
 function kosong(){$('f').reset();baru=true;$('cid').readOnly=false;$('judul').textContent='Tambah aplikasi'}
@@ -43,6 +44,12 @@ function render(list){
     h.onclick=()=>{if(prompt(`Hapus permanen. Ketik ${c.clientId} untuk konfirmasi.`)===c.clientId)kirim({op:'delete',clientId:c.clientId},'Aplikasi dihapus')};
   });
 }
+function tulisLog(log){
+  $('log').replaceChildren();
+  if(!log.length)el('p','Belum ada catatan.',$('log'));
+  log.forEach(x=>el('p',`${new Date(x.waktu).toLocaleString('id-ID')}: ${x.aksi}, ${x.hasil}. Aplikasi: ${x.clientId||'tidak ada'}. Akun: ${x.username||'tidak dikenal'}.`,$('log')));
+}
+$('lihat').onclick=()=>kirim({op:'log'},'Log dimuat');
 $('batal').onclick=kosong;$('cari').oninput=()=>render(semua);
 $('f').onsubmit=async e=>{e.preventDefault();
   if(await kirim({op:'save',isNew:baru,clientId:$('cid').value.trim(),name:$('nama').value,redirects:$('url').value,
