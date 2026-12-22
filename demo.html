@@ -1,0 +1,21 @@
+<!doctype html><html lang="id"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Demo SSO Pesaner</title>
+<style>:root{color-scheme:light dark}body{font:16px system-ui;max-width:24rem;margin:10vh auto;padding:1rem}
+button{width:100%;padding:.8rem;margin:.3rem 0;font:inherit;border-radius:.7rem}pre{white-space:pre-wrap;word-break:break-all}</style>
+<h2>Demo Aplikasi Klien</h2>
+<button id="masuk">Masuk dengan Pesaner</button><button id="sync">Sinkron profil</button><button id="keluar">Keluar</button>
+<p id="pesan"></p><pre id="profil"></pre>
+<script src="sdk/pesaner-sso-sdk.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+PesanerSSO.init({clientId:'demo',redirectUri:'https://andu.my.id/demo.html',scope:'profile',
+  apiUrl:'https://script.google.com/macros/s/AKfycbyohmBDHfhqdb7Vc8GXp49q0MXzL8eI0LJSZ9eogoRQmHCqGU95bAEBxpPSUx9MhY02/exec'});
+const lapor=e=>$('pesan').textContent=e.message;
+const tampil=s=>$('profil').textContent=s?JSON.stringify(s.profile,null,2):'Belum masuk';
+PesanerSSO.onAuthStateChanged(tampil);
+addEventListener('storage',()=>tampil(PesanerSSO.getSession()));
+$('masuk').onclick=()=>{$('pesan').textContent='';PesanerSSO.login().catch(lapor)};
+$('sync').onclick=()=>PesanerSSO.syncProfile().catch(lapor);
+$('keluar').onclick=()=>PesanerSSO.logout().catch(lapor);
+PesanerSSO.handleRedirectCallback().catch(lapor);
+</script></html>
