@@ -5,7 +5,8 @@
  * - Menyimpan token sesi di IndexedDB SW agar aksi Tolak telepon background tetap terautentikasi di code.gs
  * - Panggilan API Apps Script, Firebase RTDB, dan semua non-GET TIDAK pernah di-cache. */
 
-const VERSION = 'pesaner-v46-sso';
+const VERSION = 'pesaner-v48-lite';
+const NAV_TIMEOUT = 4000; // sinyal lemah: pakai halaman tersimpan setelah 4 detik
 
 // ---- Notifikasi mengikuti bahasa yang dipilih di aplikasi (ID/EN) ----
 const SW_TR = [
@@ -51,32 +52,42 @@ const APP_PATHS = IS_SUBDOMAIN
   ? ['/', '/index.html', '/pesaner', '/pesaner.html', '/pesaner/']
   : ['/pesaner', '/pesaner.html', '/pesaner/'];
 
+// Kerangka: cukup untuk membuka, chat, notifikasi, dan telepon
 const CORE = [
   APP_ROOT,
   '/pesaner.webmanifest',
   '/pesaner-icons/icon-192.png',
-  '/pesaner-icons/icon-512.png',
-  '/pesaner-icons/badge-96.png',
   '/assets/piner/piner-loader.webp',
   '/assets/css/pesaner-tailwind.css?v=7',
-  '/pesaner-vendor/peerjs.min.js',
   '/js/pesaner-app.js?v=v157b',
   '/js/inline-2.js?v=6',
-  '/js/emoji-picker-script.js?v=6',
-  '/js/stk-lib-script.js?v=6',
   '/js/pwa-js.js?v=6',
   '/js/pn-js.js?v=6',
+  '/js/andu-call-js.js?v=11',
+  '/js/pn-outbox.js?v=2',
+  '/js/wa-upgrade-js.js?v=6',
+  '/js/pn-realtime.js?v=6',
+  '/js/pn-notif-upgrade.js?v=6',
+  '/js/pn-i18n.js?v=v157',
+  '/js/pn-akun.js?v=1',
+  '/pesaner-vendor/fonts.css',
+  '/pesaner-vendor/fonts/material-symbols-pesaner.woff2',
+  '/pesaner-vendor/fonts/plus-jakarta-sans-latin-400-normal.woff2',
+  '/pesaner-vendor/fonts/plus-jakarta-sans-latin-700-normal.woff2'
+];
+// Pelengkap: tidak diunduh saat pemasangan agar tidak berebut sinyal
+const EXTRA = [
+  '/pesaner-icons/icon-512.png',
+  '/pesaner-icons/badge-96.png',
+  '/pesaner-vendor/peerjs.min.js',
+  '/js/emoji-picker-script.js?v=6',
+  '/js/stk-lib-script.js?v=6',
   '/js/loc-share-js.js?v=6',
   '/js/pn-peta.js?v=1',
   '/js/loc-live.js?v=2',
-  '/js/andu-call-js.js?v=11',
   '/js/pesaner-ux-script.js?v=6',
-  '/js/pn-outbox.js?v=2',
-  '/js/wa-upgrade-js.js?v=6',
   '/js/pn-kontak.js?v=2',
-  '/js/pn-realtime.js?v=6',
   '/js/pn-p2p.js?v=v157',
-  '/js/pn-notif-upgrade.js?v=6',
   '/js/pn-aksi.js?v=3',
   '/js/pn-callchat.js?v=3b',
   '/js/pn-ultah.js?v=2',
@@ -87,28 +98,22 @@ const CORE = [
   '/js/pn-stiker-online.js?v=1',
   '/js/pn-telepon-profil.js?v=1',
   '/js/pn-stiker-gerak.js?v=1',
-  '/js/pn-i18n.js?v=v157',
   '/js/pn-gambar.js?v=1',
   '/js/pn-bagikan.js?v=1',
-  '/js/pn-akun.js?v=1',
   '/js/pn-berkas.js?v=1',
   '/js/lottie_canvas.min.js',
-  '/pesaner-vendor/fonts.css',
   '/pesaner-vendor/fonts/caveat-latin-600-normal.woff2',
   '/pesaner-vendor/fonts/caveat-latin-700-normal.woff2',
   '/pesaner-vendor/fonts/fredoka-latin-400-normal.woff2',
   '/pesaner-vendor/fonts/fredoka-latin-500-normal.woff2',
   '/pesaner-vendor/fonts/fredoka-latin-600-normal.woff2',
   '/pesaner-vendor/fonts/fredoka-latin-700-normal.woff2',
-  '/pesaner-vendor/fonts/material-symbols-outlined.woff2',
   '/pesaner-vendor/fonts/newsreader-latin-400-italic.woff2',
   '/pesaner-vendor/fonts/newsreader-latin-400-normal.woff2',
   '/pesaner-vendor/fonts/newsreader-latin-600-italic.woff2',
   '/pesaner-vendor/fonts/newsreader-latin-600-normal.woff2',
-  '/pesaner-vendor/fonts/plus-jakarta-sans-latin-400-normal.woff2',
   '/pesaner-vendor/fonts/plus-jakarta-sans-latin-500-normal.woff2',
   '/pesaner-vendor/fonts/plus-jakarta-sans-latin-600-normal.woff2',
-  '/pesaner-vendor/fonts/plus-jakarta-sans-latin-700-normal.woff2',
   '/pesaner-vendor/fonts/plus-jakarta-sans-latin-800-normal.woff2'
 ];
 
@@ -218,10 +223,30 @@ function buildAppUrl(paramsObj) {
 }
 
 // ===== Lifecycle =====
+async function simpan(cache, u) {
+  try { if (!(await cache.match(u))) await cache.add(u); } catch (e) {}
+}
+function sinyalLemah() {
+  const c = self.navigator && self.navigator.connection;
+  return !!(c && (c.saveData || (c.effectiveType && c.effectiveType !== '4g')));
+}
+let warming = null;
+function warm() {
+  if (sinyalLemah()) return Promise.resolve();
+  if (!warming) warming = (async () => {
+    const cache = await caches.open(VERSION);
+    for (const u of EXTRA) await simpan(cache, u); // satu per satu
+  })().catch(() => {}).then(() => { warming = null; });
+  return warming;
+}
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(VERSION);
-    await Promise.all(CORE.map(u => cache.add(u).catch(() => {})));
+    await Promise.all(CORE.map(u => simpan(cache, u)));
+    // Pengguna lama: pelengkap dipindahkan dari cache lama tanpa mengunduh apa pun
+    await Promise.all(EXTRA.map(async (u) => {
+      try { const lama = await caches.match(u); if (lama) await cache.put(u, lama); } catch (e) {}
+    }));
     await self.skipWaiting();
   })());
 });
@@ -285,31 +310,35 @@ self.addEventListener('fetch', (event) => {
 
   if (!(isApp || isOwnAsset || isCdn)) return;
 
-  // Halaman utama: network-first, fallback ke cache saat offline
+  // Halaman utama: jaringan dulu, tetapi tidak menunggu lebih dari NAV_TIMEOUT bila ada salinan
   if (req.mode === 'navigate') {
+    const cacheP = caches.open(VERSION);
+    const net = cacheP.then(async (cache) => {
+      const res = await fetch(req);
+      if (res && res.ok) await cache.put(req, res.clone()).catch(() => {});
+      return res;
+    });
+    event.waitUntil(net.then(warm).catch(() => {}));
     event.respondWith((async () => {
-      const cache = await caches.open(VERSION);
-      try {
-        const res = await fetch(req);
-        if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
-        return res;
-      } catch (e) {
-        return (await cache.match(req, { ignoreSearch: true }))
-          || (await cache.match(APP_ROOT))
-          || Response.error();
-      }
+      const cache = await cacheP;
+      const saved = (await cache.match(req, { ignoreSearch: true })) || (await cache.match(APP_ROOT));
+      if (!saved) return net.catch(() => Response.error());
+      let t;
+      const lambat = new Promise((ok) => { t = setTimeout(ok, NAV_TIMEOUT, saved); });
+      try { return await Promise.race([net, lambat]); }
+      catch (e) { return saved; }
+      finally { clearTimeout(t); }
     })());
     return;
   }
 
-  // Aset statis Pesaner & CDN: stale-while-revalidate
+  // Tampilkan cache, perbarui di belakang. Di sinyal lemah, aset ber-?v= tidak diunduh ulang
   event.respondWith((async () => {
     const cache = await caches.open(VERSION);
     const cached = await cache.match(req);
+    if (cached && url.searchParams.has('v') && sinyalLemah()) return cached;
     const net = fetch(req).then((res) => {
-      if (res && (res.ok || res.type === 'opaque')) {
-        cache.put(req, res.clone()).catch(() => {});
-      }
+      if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone()).catch(() => {});
       return res;
     }).catch(() => null);
     return cached || (await net) || Response.error();
