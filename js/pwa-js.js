@@ -213,8 +213,9 @@
     try {
       var token = ls('pesaner_web_fcm_token');
       fcmSyncedFor = null;
-      if (uname && token) apiCall('updateWebFcmToken', { username: uname, token: token, remove: '1' }).catch(function () {});
+      var lepas = (uname && token) ? apiCall('updateWebFcmToken', { username: uname, token: token, remove: '1' }).catch(function () {}) : null;
       try { localStorage.removeItem('pesaner_web_fcm'); localStorage.removeItem('pesaner_web_fcm_at'); localStorage.removeItem('pesaner_web_fcm_token'); } catch (e) {}
+    return lepas;
     } catch (e) {}
   };
 

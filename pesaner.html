@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="id" class="cute-dark">
-<head><script>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.googletagmanager.com/gtag/js https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://challenges.cloudflare.com https://www.youtube.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://*.googleapis.com https://www.gstatic.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseio.com wss://*.firebaseio.com https://0.peerjs.com wss://0.peerjs.com https://andu-turn.andhuvatamourgana.workers.dev https://drive.google.com https://drive.usercontent.google.com https://*.googleusercontent.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://tile.openstreetmap.org https://*.google-analytics.com https://www.googletagmanager.com; frame-src 'self' blob: https://www.youtube-nocookie.com https://www.youtube.com https://drive.google.com https://maps.google.com https://www.google.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<script>
 /* Sesi: simpan token saat login dan sertakan di setiap permintaan ke server. */
 (function () {
   var asli = window.fetch.bind(window), K = 'pesaner_token', keluar = false;
@@ -14,6 +17,9 @@
     }).catch(function () {});
   }
   function simpan(t) { try { t ? localStorage.setItem(K, t) : localStorage.removeItem(K); } catch (e) {} syncSwToken(t); }
+  /* Keluar manual: hapus token, kecuali sudah diganti login baru. */
+  window.pnAmbilSesi = ambil;
+  window.pnHapusSesi = function (lama) { if (ambil() === lama) simpan(''); };
   window.addEventListener('load', function () { syncSwToken(ambil()); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', function () { syncSwToken(ambil()); });
   window.fetch = function (input, opt) {
@@ -48,12 +54,7 @@
     };
   });
 })();
-</script><script>window.PINER_LOGO="/assets/piner/piner-loader.webp";</script><script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5V9GGCGM"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-</script>
+</script><script>window.PINER_LOGO="/assets/piner/piner-loader.webp";</script>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" name="viewport"/>
 <title>Pesaner — Ruang Sosial, Chat Lucu, Jurnal & Dompet Pintar 3D</title>
@@ -1748,7 +1749,7 @@ html:not(.cute-dark) #btn-load-more-feed{background:linear-gradient(135deg,var(-
     } catch (e) { return -1; }
   }
   function run(kind, viaPush) {
-    var fn = window[FN[kind]]; if (typeof fn !== 'function') { try { fn = eval(FN[kind]); } catch (e) { return; } }
+    var fn = window[FN[kind]]; if (typeof fn !== 'function') return;
     if (typeof fn !== 'function') return;
     if (busy[kind]) { if (viaPush) again[kind] = true; return; } // jangan buang pemicu yang datang saat request berjalan
     var now = Date.now();
@@ -3560,7 +3561,7 @@ document.addEventListener('DOMContentLoaded',()=>{ const a=document.getElementBy
   });
 })();
 </script>
-<script charset="utf-8" src="/js/pesaner-app.js?v=v157b"></script>
+<script charset="utf-8" src="/js/pesaner-app.js?v=v158"></script>
 <!-- ===================== PENGINGAT CHAT (IndexedDB: PesanerRemindersDB) ===================== -->
 <style id="rem-css">
 #rem-form-modal input[type=time]{background:rgba(255,255,255,.1)!important;color:#fff!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:10px;padding:10px 14px;font-size:14px;width:100%;color-scheme:dark;outline:none}
@@ -4024,7 +4025,7 @@ function pickImageSendOptions(file) {
   });
 }
 </script>
-<script id="pwa-js" charset="utf-8" src="/js/pwa-js.js?v=6"></script>
+<script id="pwa-js" charset="utf-8" src="/js/pwa-js.js?v=7"></script>
 
 <style id="pn-css">
 #pn-filter{margin-bottom:14px}

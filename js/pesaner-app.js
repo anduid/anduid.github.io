@@ -932,7 +932,35 @@ function showRegisterError(msg) {
 }
 
 function handleLogout() {
-  try { if (window.pwaUnregisterFcm && currentUser) window.pwaUnregisterFcm(currentUser.username); } catch (e) {}
+  // Sesi habis (pnKeepQueue): antrean pesan dipertahankan. Keluar manual: dihapus.
+  const expired = !!window.pnKeepQueue;
+  window.pnKeepQueue = false;
+  const token = window.pnAmbilSesi ? window.pnAmbilSesi() : '';
+  let lepas;
+  try { if (window.pwaUnregisterFcm && currentUser) lepas = window.pwaUnregisterFcm(currentUser.username); } catch (e) {}
+  // Token dihapus setelah pendaftaran notifikasi dilepas, paling lama 3 detik.
+  const hapusToken = () => { if (window.pnHapusSesi) window.pnHapusSesi(token); };
+  Promise.resolve(lepas).then(hapusToken, hapusToken);
+  setTimeout(hapusToken, 3000);
+  try {
+    const u = currentUser ? String(currentUser.username) : '';
+    Object.keys(localStorage).filter(k => k.startsWith(CACHE_PREFIX)).forEach(k => localStorage.removeItem(k));
+    if (u) {
+      localStorage.removeItem('pesaner_last_chat_' + u);
+      localStorage.removeItem('pesaner_unread_' + u);
+      if (!expired) localStorage.removeItem('pesaner_chat_outbox_v1_' + u.trim().replace(/^@/, '').toLowerCase());
+    }
+  } catch (e) {}
+  chatMessages = []; groupMessages = []; activeChatName = null; activeGroupName = null;
+  ['chat', 'group'].forEach(kind => {
+    const box = document.getElementById(kind + '-messages'), input = document.getElementById(kind + '-input'),
+      view = document.getElementById(kind + '-thread-view');
+    if (box) { box.textContent = ''; box._attHtml = ''; }
+    if (input) input.value = '';
+    if (view) view.classList.add('hidden');
+  });
+  stopGroupThreadPolling();
+  if (groupListPollInterval) { clearInterval(groupListPollInterval); groupListPollInterval = null; }
   if (window.AndroidBridge && typeof window.AndroidBridge.notifyLoggedOut === 'function') {
     window.AndroidBridge.notifyLoggedOut();
   }
