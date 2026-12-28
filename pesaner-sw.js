@@ -5,7 +5,7 @@
  * - Menyimpan token sesi di IndexedDB SW agar aksi Tolak telepon background tetap terautentikasi di code.gs
  * - Panggilan API Apps Script, Firebase RTDB, dan semua non-GET TIDAK pernah di-cache. */
 
-const VERSION = 'pesaner-v51-lite';
+const VERSION = 'pesaner-v52-lite';
 const NAV_TIMEOUT = 4000; // sinyal lemah: pakai halaman tersimpan setelah 4 detik
 
 // ---- Notifikasi mengikuti bahasa yang dipilih di aplikasi (ID/EN) ----
@@ -59,7 +59,8 @@ const CORE = [
   '/pesaner-icons/icon-192.png',
   '/assets/piner/piner-loader.webp',
   '/assets/css/pesaner-tailwind.css?v=7',
-  '/js/pesaner-app.js?v=v158',
+  '/js/pesaner-app.js?v=v159',
+  '/js/pn-sso-admin.js?v=1',
   '/js/inline-2.js?v=6',
   '/js/pwa-js.js?v=7',
   '/js/pn-js.js?v=6',

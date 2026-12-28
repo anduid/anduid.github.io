@@ -992,10 +992,11 @@ function _initAppOrig() {
   document.getElementById('profile-avatar').src = av;
 
   // Show admin nav if admin
-  if (currentUser.role === 'admin') {
-    document.getElementById('nav-admin').classList.remove('hidden');
-    document.getElementById('nav-admin-side').style.display = 'flex';
-  }
+  // selalu diatur ulang: user biasa yang masuk setelah admin tidak boleh melihat menu Admin
+  const isAdmin = currentUser.role === 'admin';
+  document.getElementById('nav-admin').classList.toggle('hidden', !isAdmin);
+  document.getElementById('nav-admin-side').style.display = isAdmin ? 'flex' : 'none';
+  if (!isAdmin && window.pnSsoAdmin) pnSsoAdmin.muat(); // kosongkan konsol SSO
 
   // Pulihkan layar terakhir (atau tujuan dari notifikasi/shortcut ?pwa=) agar refresh tidak selalu kembali ke Feed
   const VALID_TABS = ['feed', 'profile', 'admin', 'chat', 'journal', 'finance', 'p2p'];
@@ -5387,6 +5388,7 @@ async function saveProfile() {
 // ======= ADMIN =======
 async function loadAdmin() {
   if (currentUser.role !== 'admin') return;
+  if (window.pnSsoAdmin) pnSsoAdmin.muat();
   try {
     const res = await apiCall('getAdminStats');
     document.getElementById('admin-users-count').textContent = res.users || 0;

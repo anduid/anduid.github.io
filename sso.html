@@ -25,7 +25,7 @@ if(window.top!==window.self){
 <div id="captcha"></div><button class="penuh" id="buat">Daftar</button><p class="tengah"><a href="#" id="kemasuk">Sudah punya akun? Masuk</a></p></form>
 <div id="setuju" hidden class="tengah"><h2 id="akun"></h2><p id="izin"></p>
 <button id="ya" class="penuh"></button><button id="batal" class="alt penuh">Batal</button><p><a href="#" id="ganti">Gunakan akun lain</a></p></div>
-<p class="tengah" id="portal" hidden><a href="/pesaner">Buka Pesaner</a><br><a href="sso-console.html">Console SSO</a><br><a href="demo.html">Demo</a></p>
+<p class="tengah" id="portal" hidden><a href="/pesaner">Buka Pesaner</a><br><span id="konsol" hidden><a href="sso-console.html">Console SSO</a><br></span><a href="demo.html">Demo</a></p>
 </div></main>
 <script>
 if(window.top!==window.self)throw Error('SSO tidak boleh dibuka di dalam frame');
@@ -43,6 +43,8 @@ function tampil(){
   const ada=!!sesi(),siapSetuju=ada&&!memeriksa; $('daftar').hidden=true; $('masuk').hidden=ada;
   $('setuju').hidden=!(siapSetuju&&app); $('portal').hidden=!(siapSetuju&&!app);
   let u={}; try{u=JSON.parse(localStorage.getItem('pesaner_user'))||{}}catch(e){}
+  /* role hanya untuk menampilkan tautan; server tetap memeriksa admin. */
+  $('konsol').hidden=!(ada&&!memeriksa&&u.role==='admin'&&(!akunSesi||u.username===akunSesi.username));
   if(ada&&akunSesi)u=akunSesi;
   $('info').textContent=pesanGagal||(app?`untuk melanjutkan ke ${app.name} (${app.origin})`:(ada?(memeriksa?'Memeriksa sesi…':`Masuk sebagai @${u.username||''}`):''));
   $('akun').textContent=u.name||u.username||'';
